@@ -74,12 +74,18 @@ def main():
             if (ROOT/name).exists(): raise RuntimeError('Unmanaged existing file: '+name)
         # Rollback bytes stay in memory and are released after a healthy deployment.
         previous={name:(ROOT/name).read_bytes() for name in old['files']}
-        changed=files!=previous
+        updates={n:b for n,b in files.items() if previous.get(n)!=b}
+        removals=previous.keys()-files.keys()
+        changed=bool(updates or removals)
+        for name in updates.keys()|removals:
+            p=ROOT/name
+            if p.exists() and not os.access(p,os.W_OK):
+                raise RuntimeError('Changed source is not writable: '+name)
         try:
             if changed:
-                for name,data in files.items():
+                for name,data in updates.items():
                     p=ROOT/name;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(data)
-                for name in previous.keys()-files.keys(): (ROOT/name).unlink()
+                for name in removals: (ROOT/name).unlink()
                 up()
             new={'commit':sha,'run':run['html_url'],'files':{n:digest(b) for n,b in files.items()}}
             tmp=STATE/'current.tmp'
@@ -87,8 +93,8 @@ def main():
             logging.info('Deployed '+sha+(' (source already matched)' if not changed else ''))
         except BaseException:
             if changed:
-                for name in files.keys()-previous.keys(): (ROOT/name).unlink(missing_ok=True)
-                for name,data in previous.items(): (ROOT/name).write_bytes(data)
+                for name in updates.keys()-previous.keys(): (ROOT/name).unlink(missing_ok=True)
+                for name in (updates.keys() & previous.keys()) | removals: (ROOT/name).write_bytes(previous[name])
                 up()
             raise
 if __name__=='__main__':

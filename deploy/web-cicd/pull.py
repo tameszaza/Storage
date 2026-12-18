@@ -47,10 +47,13 @@ def main():
                 raise RuntimeError('Local website edits need publishing before deploy: '+name)
         tree=json.loads(fetch(API+'/git/trees/'+sha+'?recursive=1'))
         if tree.get('truncated'): raise RuntimeError('Repository tree incomplete')
+        manifest=json.loads(fetch('https://raw.githubusercontent.com/tameszaza/Storage/'+sha+'/deploy/web-cicd/files.json'))
+        if not isinstance(manifest,list) or not all(isinstance(n,str) and allowed(n) for n in manifest):
+            raise RuntimeError('Invalid website file manifest')
         files={}
         for entry in tree['tree']:
             name=entry['path']
-            if not allowed(name): continue
+            if name not in manifest: continue
             if entry['type']!='blob' or entry['mode'] not in ('100644','100755'):
                 raise RuntimeError('Unsupported website entry '+name)
             if '..' in Path(name).parts: raise RuntimeError('Invalid path')
@@ -62,6 +65,7 @@ def main():
                 if hashlib.sha1(b'blob '+str(len(data)).encode()+b'\0'+data).hexdigest()!=entry['sha']:
                     raise RuntimeError('Source checksum mismatch '+name)
             files[name]=data
+        if set(files)!=set(manifest): raise RuntimeError('Missing manifest files')
         if not files or 'app.py' not in files: raise RuntimeError('Incomplete website source')
         validate(files)
         for name in files.keys()-old['files'].keys():

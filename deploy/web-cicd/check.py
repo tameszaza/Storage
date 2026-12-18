@@ -1,5 +1,6 @@
 """Validate only the website portion of the mesh monorepo."""
 import ast
+import json
 from pathlib import Path
 from jinja2 import Environment
 ROOT = Path(__file__).resolve().parents[2]
@@ -13,6 +14,8 @@ def validate(files):
         if name.startswith('templates/') and name.endswith('.html'):
             env.parse(data.decode())
 if __name__ == '__main__':
-    files = {str(p.relative_to(ROOT)):p.read_bytes() for p in ROOT.rglob('*') if p.is_file() and allowed(str(p.relative_to(ROOT)))}
+    names=json.loads((ROOT/'deploy/web-cicd/files.json').read_text())
+    assert all(allowed(n) and '..' not in Path(n).parts for n in names)
+    files={n:(ROOT/n).read_bytes() for n in names}
     validate(files)
     print(f'Validated {len(files)} website source files')

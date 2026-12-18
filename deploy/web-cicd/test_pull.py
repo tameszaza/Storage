@@ -21,6 +21,7 @@ class Deployment(unittest.TestCase):
             def fetch(url):
                 if '/runs?' in url:return json.dumps({'workflow_runs':[dict(status='completed',conclusion='success',head_sha='a'*40,head_repository={'full_name':'tameszaza/Storage'},html_url='run')]}).encode()
                 if '/git/trees/' in url:return json.dumps({'tree':[dict(path='app.py',mode='100644',type='blob',sha=hashlib.sha1(b'blob '+str(len(after)).encode()+b'\0'+after).hexdigest())]}).encode()
+                if url.endswith('/files.json'):return b'["app.py"]'
                 return after
             with patch.object(pull,'ROOT',root),patch.object(pull,'STATE',state),patch.object(pull,'fetch',side_effect=fetch),patch.object(pull,'up',side_effect=[RuntimeError('unhealthy'),None] if fail else None) as up:
                 if drift or fail:

@@ -6,7 +6,7 @@
         <div><p class="eyebrow">Network</p><h1>Transfer logs</h1></div>
         <div class="button-row">
             <form action="{{ url_for('clear_transfer_logs') }}" method="POST" data-confirm="Clear all transfer logs?"><button class="btn btn-outline-danger" type="submit">Clear logs</button></form>
-            <a class="btn btn-outline-primary" href="{{ url_for('admin') }}">Back to admin</a>
+            
         </div>
     </div>
     <pre class="log-box">{{ log_contents }}</pre>

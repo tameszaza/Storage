@@ -89,7 +89,8 @@ body[data-theme="dark"] .planner-event:hover { filter: brightness(1.18); }
 .planner-modal-form .modal-body { display: grid; gap: 10px; }
 .planner-modal-form .form-label { display: grid; gap: 6px; margin: 0; }
 .planner-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: end; }
-.planner-all-day { align-self: center; margin: 22px 0 6px; }
+[data-event-time-fields][hidden], [data-event-edit-time-fields][hidden] { display: none; }
+.planner-all-day { align-self: center; margin: 2px 0 6px; }
 .planner-more-fields { margin-top: 2px; border-top: 1px solid var(--ts-border); }
 .planner-more-fields summary { padding: 11px 0 4px; color: var(--ts-muted); font-size: .78rem; font-weight: 700; cursor: pointer; }
 .planner-more-fields[open] { display: grid; gap: 9px; }

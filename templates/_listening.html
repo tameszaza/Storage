@@ -1,0 +1,39 @@
+<section id="listening" data-endpoint="{{ url_for('music_sync_analytics') }}" aria-label="Listening analytics" aria-busy="true">
+  <header class="listen-controls">
+    <form id="listenFilters" aria-label="Listening filters">
+      <label>Range<select id="listenRange" class="form-select"><option value="30d">Last 30 days</option><option value="90d">Last 90 days</option></select></label>
+      <label>Music<select id="listenPlaylist" class="form-select"><option value="">All music</option>{% for item in playlists %}<option value="{{ item.id }}">{{ item.name }}</option>{% endfor %}</select></label>
+      <label id="listenListenerField" hidden>Listener<select id="listenListener" class="form-select"><option value="">All listeners</option></select></label>
+    </form>
+    <button id="listenRefresh" type="button" class="btn btn-outline-secondary listen-refresh" aria-label="Refresh listening history" title="Refresh listening history"><i class="fa-solid fa-rotate" aria-hidden="true"></i></button>
+  </header>
+  <p id="listenStatus" class="listen-status" role="status" aria-live="polite">Loading listening history…</p>
+  <button id="listenClearDay" class="listen-clear" type="button" hidden>Back to overview</button>
+  <section id="listenContent" hidden>
+    <dl class="listen-metrics" aria-label="Listening overview">
+      <div><dt>Listening time <span class="listen-estimate">est.</span></dt><dd id="listenTime">—</dd><dd class="listen-delta" id="listenTimeDelta"></dd></div>
+      <div><dt>Plays</dt><dd id="listenPlays">—</dd><dd class="listen-delta" id="listenPlaysDelta"></dd></div>
+      <div><dt>Listening streak</dt><dd id="listenStreak">—</dd><dd class="listen-delta" id="listenStreakDelta"></dd></div>
+      <div><dt>Different tracks</dt><dd id="listenTracks">—</dd><dd class="listen-delta" id="listenTracksDelta"></dd></div>
+    </dl>
+    <section class="listen-trend" aria-labelledby="listenTrendTitle">
+      <header class="listen-section-head"><h2 id="listenTrendTitle">Daily listening</h2><ul class="listen-chart-key" aria-label="Chart legend"><li><span class="listen-key-current"></span>This period</li><li id="listenUsualKey" hidden><span class="listen-key-usual"></span>Usual weekday</li></ul></header>
+      <figure><svg id="listenTrend" viewBox="0 0 900 180" role="img" aria-labelledby="listenTrendTitle" aria-describedby="listenTrendSummary"></svg><figcaption id="listenTrendSummary" class="visually-hidden"></figcaption></figure>
+    </section>
+    <section class="listen-calendar-section" aria-labelledby="listenCalendarTitle">
+      <header class="listen-section-head"><h2 id="listenCalendarTitle">Listening calendar</h2><fieldset class="listen-units"><legend class="visually-hidden">Calendar intensity</legend><label><input type="radio" name="listenUnit" value="seconds" checked><span>Time</span></label><label><input type="radio" name="listenUnit" value="plays"><span>Plays</span></label></fieldset></header>
+      <p class="listen-calendar-hint">Choose a day to explore.</p>
+      <div id="listenCalendarRail" class="listen-calendar-rail" tabindex="0" aria-label="Year calendar. Scroll horizontally to see earlier months.">
+        <div class="listen-calendar-layout"><span class="listen-calendar-corner" aria-hidden="true"></span><div id="listenMonths" class="listen-months" aria-hidden="true"></div><div class="listen-weekdays" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div><div id="listenCalendar" class="listen-calendar" role="group" aria-label="Listening days"></div></div>
+      </div>
+      <footer class="listen-calendar-footer"><p id="listenCalendarSummary"></p><span class="listen-scale" aria-label="Listening intensity from less to more">Less <i data-level="0"></i><i data-level="1"></i><i data-level="2"></i><i data-level="3"></i><i data-level="4"></i> More</span></footer>
+    </section>
+    <section class="listen-rankings" aria-label="Listening rankings">
+      <section aria-labelledby="listenStreakTitle"><header class="listen-section-head"><h2 id="listenStreakTitle">Listening streaks</h2><span class="listen-section-note">Consecutive listening days</span></header><ol id="listenStreakList" class="listen-rank-list"></ol></section>
+      <section aria-labelledby="listenArtistsTitle"><header class="listen-section-head"><h2 id="listenArtistsTitle">Top artists</h2><span class="listen-section-note">By listening time</span></header><ol id="listenArtistList" class="listen-rank-list"></ol></section>
+    </section>
+    <footer class="listen-footnote"><p id="listenCoverage"></p><details class="listen-method"><summary>About this data</summary><p>Listening time is estimated from each recorded play’s track length. It does not measure exact seconds heard, pauses or skipped sections. Plays your client does not report to Navidrome are not included.</p><p>A streak is consecutive calendar days with at least one recorded play, in the displayed timezone and music/listener filters. Streaks use all recorded history through the selected end date, so changing the range or year does not cut a run short. If you have not listened today, yesterday’s streak remains current until midnight. With All listeners selected, any listener’s play counts for the day.</p><p>Comparisons use the preceding period of the same length. Today’s counts are still in progress. The dashed line shows the average for that weekday in the preceding period. Comparisons are hidden when that earlier history is incomplete. Calendar colours divide active days into four intensity bands for the selected year and music filter. The calendar shows its full named year; outlined days belong to your selected range.</p></details></footer>
+  </section>
+  <noscript><p>Enable JavaScript to view listening analytics. Playlist management is available in the Playlists tab.</p></noscript>
+</section>
+<div id="listenTooltip" class="listen-tooltip" role="tooltip" hidden></div>

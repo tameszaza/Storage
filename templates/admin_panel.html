@@ -3,23 +3,24 @@
 {% block link %}<link href="{{ url_for('static', filename='css/admin.css') }}?v={{ admin_asset_version }}" rel="stylesheet"><link href="{{ url_for('static',filename='css/services.css') }}?v={{ admin_asset_version }}" rel="stylesheet">{% endblock %}
 {% block content %}
 <section class="workspace-header glass-card">
-    <div class="admin-titlebar">
-        <h1>Admin center</h1>
-        <div class="d-flex flex-wrap gap-2"><a class="btn btn-outline-secondary" href="{{ url_for('goodnotes_statistics') }}">Goodnotes stats</a><a class="btn btn-outline-secondary" href="{{ url_for('chat_archive_page') }}"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i> Chats</a><a class="btn btn-outline-secondary" href="{{ url_for('admin_activity') }}"><i class="fa-solid fa-wave-square" aria-hidden="true"></i> Activity</a><a class="btn btn-outline-secondary" href="{{ url_for('server_settings') }}"><i class="fa-solid fa-sliders" aria-hidden="true"></i> Settings</a></div>
-    </div>
+    <div class="admin-titlebar"><h1>{{ {'accounts':'Accounts','maintenance':'Maintenance'}.get(admin_view,'Services') }}</h1></div>
+    {% if admin_view == 'services' %}
     <div class="stats-grid mini admin-stats">
         <div class="stat-card"><span id="cpuUsage">{{ system_usage.cpu_usage }}%</span><p>CPU</p></div>
         <div class="stat-card"><span id="memoryUsage">{{ system_usage.memory_usage }}%</span><p>Memory</p></div>
         <div class="stat-card"><span id="diskUsage">{{ system_usage.disk_usage }}%</span><p>Disk</p></div>
         <div class="stat-card"><span id="uptime">{{ uptime }}</span><p>Uptime</p></div>
     </div>
+    {% endif %}
 </section>
 
+{% if admin_view == 'services' %}
 {% include "_goodnotes_warning.html" %}
 {% include "_services.html" %}
+{% endif %}
 
 <section class="admin-grid">
-    <article class="glass-card admin-card admin-full-span">
+    {% if admin_view == 'accounts' %}<article class="glass-card admin-card admin-full-span">
         <div class="section-heading">
             <div><p class="eyebrow">Accounts</p><h2>User accounts</h2></div>
             <span class="badge text-bg-primary">{{ users|length }} {{ 'user' if users|length == 1 else 'users' }}</span>
@@ -52,9 +53,9 @@
         </div>
     </article>
 
-    <article class="glass-card admin-card">
-        <p class="eyebrow">Server</p>
-        <h2>Maintenance</h2>
+    {% endif %}
+    {% if admin_view == 'maintenance' %}<article class="glass-card admin-card maintenance-panel">
+
         <div class="action-stack">
             <div class="exit-node-control" data-exit-node-control data-url="{{ url_for('exit_node_api') }}">
                 <span class="exit-node-icon" aria-hidden="true"><i class="fa-solid fa-route"></i></span>
@@ -65,9 +66,6 @@
                     <span class="visually-hidden">Advertise VPN exit node</span>
                 </label>
             </div>
-            <a href="{{ url_for('transcription_page') }}" class="btn btn-outline-primary w-100"><i class="fa-solid fa-microphone" aria-hidden="true"></i> Transcribe a recording</a>
-            <a href="https://server.tailb7f57c.ts.net:9443/" target="_blank" rel="noopener" class="btn btn-outline-primary w-100"><i class="fa-solid fa-book-open" aria-hidden="true"></i> Obsidian vault</a>
-            <a href="{{ url_for('disk_dashboard') }}" class="btn btn-outline-primary w-100"><i class="fa-solid fa-hard-drive" aria-hidden="true"></i> Disk space check</a>
             <a href="{{ url_for('admin_logs') }}" class="btn btn-outline-primary w-100">View server logs</a>
             <a href="{{ url_for('view_transfer_logs') }}" class="btn btn-outline-primary w-100">View transfer logs</a>
             <a href="{{ url_for('backup_page') }}" class="btn btn-outline-primary w-100">Backup export</a>
@@ -75,8 +73,8 @@
             <a href="{{ url_for('network_test_page') }}" class="btn btn-outline-primary w-100"><i class="fa-solid fa-gauge-high" aria-hidden="true"></i> Network test</a>
             <form action="{{ url_for('clear_charts') }}" method="POST" data-confirm="Clear all generated chart images?"><button class="btn btn-outline-danger w-100" type="submit">Clear charts</button></form>
         </div>
-    </article>
+    </article>{% endif %}
 
 </section>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static',filename='js/services.js') }}?v={{ admin_asset_version }}" defer></script><script src="{{ url_for('static', filename='js/admin.js') }}?v={{ admin_asset_version }}"></script>{% endblock %}
+{% block scripts %}{% if admin_view == 'services' %}<script src="{{ url_for('static',filename='js/services.js') }}?v={{ admin_asset_version }}" defer></script>{% endif %}<script src="{{ url_for('static', filename='js/admin.js') }}?v={{ admin_asset_version }}"></script>{% endblock %}

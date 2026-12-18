@@ -1,23 +1,119 @@
 {% extends "base.html" %}
 {% block title %}About · Tamestorage{% endblock %}
-{% block page_style %}<link href="{{ url_for('static', filename='css/public.css') }}?v=20260924d" rel="stylesheet">{% endblock %}
+{% block page_style %}
+<link href="{{ url_for('static', filename='css/public.css') }}?v=20260924d" rel="stylesheet">
+<style>
+.ts-tour{max-width:1160px;margin:auto;container-type:inline-size}
+.tour-stage{display:grid;grid-template-columns:42% 58%;align-items:center}
+.tour-copy{padding:36px 0}
+body #mainContent .ts-tour h1{font-size:clamp(42px,6.5cqw,76px)!important;line-height:1.02;letter-spacing:-.042em;margin:0 0 24px!important}
+.tour-copy h1 span{color:var(--ts-primary)}
+.tour-copy p{font-size:clamp(16px,1.6cqw,19px);line-height:1.6;color:var(--ts-muted);max-width:38ch;margin:0 0 30px}
+.tour-copy .btn{min-height:46px;padding:0 20px;gap:16px}
+.tour-art{position:relative;isolation:isolate;background:radial-gradient(ellipse closest-side,#5185ff20,transparent)}
+.tour-art svg{width:100%;display:block;overflow:visible}
+.tour-art .wire{stroke:var(--ts-border-strong);stroke-width:2;fill:none}
+.tour-art .flow{stroke:var(--ts-primary);stroke-width:3;stroke-linecap:round;stroke-dasharray:6 10;fill:none;opacity:0}
+.tour-node{position:absolute;display:grid;place-items:center;width:max(12%,44px);aspect-ratio:1;transform:translate(-50%,-50%);border:1px solid var(--ts-border-strong);background:var(--ts-surface);color:var(--ts-muted);font-size:clamp(18px,2.2cqw,26px);border-radius:26%;box-shadow:0 4px 0 var(--ts-border),0 5px 0 var(--ts-border-strong),0 12px 20px #102b651a;cursor:pointer}
+.tour-node:hover{color:var(--ts-primary);border-color:currentColor}
+.tour-options{display:grid;grid-template-columns:repeat(4,1fr);border:0;padding:0;margin:16px 0 0;min-width:0}
+.tour-option{position:relative}
+.tour-option label{display:block;height:100%;padding:24px 18px;border-top:2px solid var(--ts-border);cursor:pointer}
+.tour-option strong{display:flex;align-items:center;gap:10px;font-size:17px;letter-spacing:-.02em}
+.tour-option small{display:block;font-size:14px;line-height:1.6;margin-top:9px;color:var(--ts-muted)}
+.tour-option input:focus-visible+label{outline:2px solid var(--ts-primary);outline-offset:-3px}
+.tour-option label:hover,.tour-option input:checked+label{color:var(--ts-primary);border-color:currentColor;background:linear-gradient(var(--ts-primary-soft),transparent)}
+{% for n in range(4) %}
+.ts-tour:has(#tour-{{n}}:checked) .node-{{n}}{background:#275fdf;color:white;border-color:#437ef6;box-shadow:0 5px 0 #1642aa,0 12px 30px #2767fb47}
+.ts-tour:has(#tour-{{n}}:checked) .path-{{n}}{opacity:1}
+{% endfor %}
+@media(prefers-reduced-motion:no-preference){
+html[data-motion=full] .tour-node{transition:background .25s,color .25s,box-shadow .25s,translate .25s}
+html[data-motion=full] .tour-node:hover{translate:0 -5px}
+{% for n in range(4) %}
+html[data-motion=full] .ts-tour:has(#tour-{{n}}:checked) .path-{{n}}{animation:tour-flow 1.6s linear 2}
+{% endfor %}
+html[data-motion=full] .tour-lid{transition:transform .45s cubic-bezier(.2,.75,.25,1);animation:tour-open .9s ease-out}
+html[data-motion=full] .tour-art:hover .tour-lid{transform:translateY(-18px)}
+@keyframes tour-flow{to{stroke-dashoffset:-96}}
+@keyframes tour-open{from{transform:translateY(-36px)}}
+}
+@container(max-width:850px){.tour-options{grid-template-columns:1fr 1fr}.tour-copy p{font-size:15px}}
+@container(max-width:660px){.tour-stage{grid-template-columns:1fr}.tour-copy{padding:16px 0 0}.tour-copy h1 br{display:none}body #mainContent .ts-tour h1{font-size:clamp(32px,11cqw,46px)!important}.tour-copy p{margin-bottom:18px;max-width:none}body #mainContent .ts-tour h1{margin-bottom:14px!important}.tour-option label{padding:15px 10px}.tour-option strong{font-size:15px;gap:6px}.tour-option small{font-size:13px}.tour-art{width:min(100%,440px);margin:auto}}
+</style>
+{% endblock %}
 {% block content %}
-<section class="public-about" aria-labelledby="about-title">
-  <div class="public-about-hero">
-    <span class="public-kicker">Tamestorage</span>
-    <h1 id="about-title">Your digital life,<br><span>in one place.</span></h1>
-    <p>Files, media and plans on your own server. Available wherever you are.</p>
-    <div class="public-about-actions">
-      <a class="btn btn-primary" href="{{ url_for('index') if session.get('logged_in') else url_for('login') }}">{{ 'Open workspace' if session.get('logged_in') else 'Log in' }} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
-      <a class="public-text-link" href="https://server.tailb7f57c.ts.net:9443/" target="_blank" rel="noopener">Obsidian vault <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
-      <a class="public-text-link" href="#what-you-can-do">Explore features <i class="fa-solid fa-arrow-down" aria-hidden="true"></i></a>
+{% set features = [
+ ('Files','folder-open','Preview documents, search scanned notes and share folders.',14,29,'M90 145l110 55 75 38'),
+ ('Media','music','Sync playlists, track listening time and stream videos.',86,29,'M550 145L365 238'),
+ ('Calendar & tasks','calendar-check','Plan events and keep tasks beside your calendar.',14,75,'M90 375l105 52 125-63'),
+ ('Assistant','wand-magic-sparkles','Ask about an image or add it to your Obsidian diary.',86,75,'M550 375l-105 52-125-63')
+] %}
+<section class="ts-tour" aria-label="About Tamestorage">
+  <div class="tour-stage">
+    <div class="tour-copy">
+      <h1>Your personal<br> <span>cloud.</span></h1>
+      <p>Tamestorage brings your files, media and daily plans together on your own server.</p>
+      <a class="btn btn-primary" href="{{ url_for('index') if session.get('logged_in') else url_for('login') }}">{{ 'Open workspace' if session.get('logged_in') else 'Sign in' }} <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
     </div>
-    <div class="public-orbit" aria-hidden="true"><span class="orbit-center"><i class="fa-solid fa-cloud-arrow-up"></i></span><span class="orbit-item orbit-files"><i class="fa-regular fa-folder-open"></i></span><span class="orbit-item orbit-media"><i class="fa-solid fa-play"></i></span><span class="orbit-item orbit-plan"><i class="fa-regular fa-calendar-check"></i></span></div>
+    <div class="tour-art" aria-hidden="true">
+      <svg viewBox="0 0 640 500" fill="none">
+        <defs>
+          <pattern id="mesh" width="64" height="32" patternUnits="userSpaceOnUse"><path d="M0 16L32 0 64 16 32 32Z" stroke="var(--ts-primary)" opacity=".22"/></pattern>
+          <radialGradient id="fade"><stop offset=".5" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/></radialGradient>
+          <mask id="edge"><rect width="640" height="500" fill="url(#fade)"/></mask>
+          <linearGradient id="case"><stop stop-color="#7794bd"/><stop offset=".48" stop-color="#c2d5ef"/><stop offset=".52" stop-color="#55729b"/><stop offset="1" stop-color="#374c75"/></linearGradient>
+          <linearGradient id="glass"><stop stop-color="#77cdff"/><stop offset=".48" stop-color="#427ffe"/><stop offset=".52" stop-color="#1646c8"/><stop offset="1" stop-color="#1139a3"/></linearGradient>
+          <linearGradient id="lid" x2=".8" y2="1"><stop stop-color="#b1edff"/><stop offset=".45" stop-color="#498fff"/><stop offset="1" stop-color="#194ad9"/></linearGradient>
+          <path id="plate" d="M-137 7Q-151 0-137-7L-14-69Q0-76 14-69L137-7Q151 0 137 7L14 69Q0 76-14 69Z"/>
+          <path id="wall" d="M-144 0v38q0 4 7 7l123 62q14 7 28 0l123-62q7-3 7-7V0Z"/>
+          <g id="bay">
+            <use href="#wall" fill="url(#case)"/>
+            <use href="#plate" fill="#d7e7fa" stroke="#eef7ff" stroke-width="2"/>
+            <g transform="matrix(1 .505 0 1 -132 15)">
+              <rect width="118" height="24" rx="6" fill="#172b50"/>
+              <rect x="8" y="9" width="71" height="5" rx="2" fill="#080f28"/>
+              <circle cx="95" cy="12" r="3" fill="#66f5d3"/><circle cx="106" cy="12" r="3" fill="#80bcff"/>
+            </g>
+            <g transform="matrix(1 -.505 0 1 20 90)" stroke="#1e375e" stroke-width="3" stroke-linecap="round">
+              {% for x in range(0,110,6) %}<path d="M{{x}} 0v12"/>{% endfor %}
+            </g>
+          </g>
+        </defs>
+        <rect width="640" height="500" fill="url(#mesh)" mask="url(#edge)"/>
+        {% for name,icon,description,x,y,line in features %}
+        <path class="wire" d="{{line}}"/><path class="flow path-{{loop.index0}}" d="{{line}}"/>
+        {% endfor %}
+        <g transform="translate(320 274)">
+          <use href="#plate" y="59" fill="#153688" opacity=".25" style="filter:blur(12px)"/>
+          <use href="#bay"/><use href="#bay" y="-45"/><use href="#bay" y="-90"/>
+          <use href="#plate" y="-96" fill="#488aff" stroke="#85eaff" stroke-width="4"/>
+          <g class="tour-lid">
+            <g transform="translate(0 -143)">
+              <use href="#wall" fill="url(#glass)" opacity=".91"/>
+              <use href="#plate" fill="url(#lid)" stroke="#addefe" stroke-width="2"/>
+              <use href="#plate" transform="scale(.9)" stroke="#fff" opacity=".42"/>
+              <g transform="matrix(1 .5 -1 .5 0 0)">
+                <path d="M-32 29a20 20 0 0 1-3-40 28 28 0 0 1 54-8 24 24 0 0 1 8 48Z" fill="white"/>
+                <path d="M0 18v-32m-13 13L0-14 13-1" stroke="#336fe9" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+              </g>
+            </g>
+          </g>
+        </g>
+      </svg>
+      {% for name,icon,description,x,y,line in features %}
+      <label class="tour-node node-{{loop.index0}}" for="tour-{{loop.index0}}" style="left:{{x}}%;top:{{y}}%" title="{{name}}"><i class="fa-solid fa-{{icon}}"></i></label>
+      {% endfor %}
+    </div>
   </div>
-  <div id="what-you-can-do" class="public-feature-list">
-    <article><span><i class="fa-regular fa-folder-open" aria-hidden="true"></i></span><h2>Keep files close</h2><p>Organize, preview and share from your NAS.</p></article>
-    <article><span><i class="fa-solid fa-play" aria-hidden="true"></i></span><h2>Enjoy your media</h2><p>Music and videos ready across your devices.</p></article>
-    <article><span><i class="fa-regular fa-calendar-check" aria-hidden="true"></i></span><h2>Stay on top of plans</h2><p>Calendar, tasks and an assistant in one workspace.</p></article>
-  </div>
+  <fieldset class="tour-options" id="what-you-can-do">
+    <legend class="visually-hidden">Explore server features</legend>
+    {% for name,icon,description,x,y,line in features %}
+    <div class="tour-option">
+      <input class="visually-hidden" type="radio" name="feature" id="tour-{{loop.index0}}" {% if loop.first %}checked{% endif %}>
+      <label for="tour-{{loop.index0}}"><strong><i class="fa-solid fa-{{icon}}" aria-hidden="true"></i>{{name}}</strong><small>{{description}}</small></label>
+    </div>
+    {% endfor %}
+  </fieldset>
 </section>
 {% endblock %}

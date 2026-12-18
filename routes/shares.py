@@ -15,6 +15,7 @@ from flask import (
     url_for,
 )
 
+from lib.heic_preview import heic_preview
 from lib.security import login_required
 from lib.public_upload import save_public_upload
 from lib.pdf_text_cache import searchable_pdf
@@ -291,6 +292,15 @@ def shared_view(token: str, subpath: str = ""):
     )
 
 
+def _obsidian_pdf_headers(response, share):
+    # Only existing managed Goodnotes links; ordinary/password shares keep their policy.
+    if str(share.get("note", "")).startswith("Obsidian PDF++ Goodnotes: "):
+        response.headers["Access-Control-Allow-Origin"] = "*"
+        response.headers["Access-Control-Expose-Headers"] = "Accept-Ranges, Content-Length, Content-Range, ETag, Last-Modified"
+        response.headers["Cache-Control"] = "private, no-store, max-age=0"
+    return response
+
+
 def shared_raw(token: str, item_path: str = ""):
     share, guard = _guard_share(token)
     if not guard.get("allowed"):
@@ -302,12 +312,15 @@ def shared_raw(token: str, item_path: str = ""):
     if not os.path.isfile(target_path):
         return _render_path_error(share, "That file is no longer available in this shared item.")
     log_share_event(token, _actor(), "previewed", item_path)
+    preview = heic_preview(target_path)
+    if preview is not None:
+        return preview
     served_path = searchable_pdf(target_path)
     response = send_file(served_path, as_attachment=False, download_name=os.path.basename(target_path), mimetype="application/pdf" if str(target_path).lower().endswith(".pdf") else None)
     if str(share.get("note", "")).startswith("Obsidian PDF++ Goodnotes: "):
         # Goodnotes replaces files during export; do not cache these live references.
         response.headers["Cache-Control"] = "private, no-store, max-age=0"
-    return response
+    return _obsidian_pdf_headers(response, share)
 
 
 def shared_download(token: str, item_path: str = ""):
@@ -324,7 +337,7 @@ def shared_download(token: str, item_path: str = ""):
     increment_download_count(token, _actor(), item_path or share.get("path", ""))
     if os.path.isdir(target_path):
         return _zip_directory(target_path, os.path.basename(target_path) or share.get("name", "shared-folder"))
-    return send_file(searchable_pdf(target_path), as_attachment=True, download_name=os.path.basename(target_path))
+    return _obsidian_pdf_headers(send_file(searchable_pdf(target_path), as_attachment=True, download_name=os.path.basename(target_path)), share)
 
 
 def shared_upload(token: str, subpath: str = ""):

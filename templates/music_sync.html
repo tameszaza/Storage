@@ -1,8 +1,13 @@
 {% extends "base.html" %}
 {% block title %}Music sync · Tamestorage{% endblock %}
-{% block page_style %}<link rel="stylesheet" href="{{ url_for('static',filename='css/lyric-review.css') }}">{% endblock %}
+{% block page_style %}<link rel="stylesheet" href="{{ url_for('static',filename='css/listening.css') }}?v=20261125">{% if music_view == 'playlists' %}<link rel="stylesheet" href="{{ url_for('static',filename='css/lyric-review.css') }}">{% endif %}{% endblock %}
 {% block content %}
-<header class="page-heading"><div><h1>Music sync</h1><div class="music-overview"><span>{{ playlists|length }} playlists</span><span>{{ music_size }}</span></div></div><button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addPlaylist" type="button"><i class="fa-solid fa-plus" aria-hidden="true"></i>Add playlist</button></header>
+<header class="page-heading"><h1>Music</h1>{% if music_view == 'playlists' %}<button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addPlaylist" type="button"><i class="fa-solid fa-plus" aria-hidden="true"></i>Add playlist</button>{% endif %}</header>
+
+{% if music_view == 'listening' %}
+{% include '_listening.html' %}
+{% else %}
+<p class="page-note">{{ music_size }} stored</p>
 <section class="playlist-list" aria-label="Your playlists">
 {% for item in playlists %}
 {% set health=item.lyrics_summary %}{% set playback=item.playback_stats %}{% set sync=item.sync_summary %}
@@ -32,5 +37,6 @@
 <div id="lrLines" class="lr-lines"></div>
 <footer class="lr-footer"><span id="lrStatus" role="status" aria-live="polite"></span><button id="lrSave" class="btn btn-primary" type="button" disabled>Save changes</button></footer>
 </dialog>
+{% endif %}
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static',filename='js/lyric-review.js') }}" defer></script>{% endblock %}
+{% block scripts %}{% if music_view == 'listening' %}<script src="{{ url_for('static',filename='js/listening.js') }}?v=20261125" defer></script>{% else %}<script src="{{ url_for('static',filename='js/lyric-review.js') }}" defer></script>{% endif %}{% endblock %}

@@ -1,0 +1,88 @@
+/* Tamestorage interface: motion describes an action, never an idle decoration. */
+:root{--ui-fast:140ms;--ui-normal:240ms;--ui-ease:cubic-bezier(.2,.75,.25,1)}
+body .app-sidebar{padding:20px 12px;background:var(--ts-surface-soft)}
+body .sidebar-brand{padding-bottom:26px}
+body .sidebar-link{position:relative;gap:12px;transition:background-color var(--ui-fast),color var(--ui-fast);isolation:isolate}
+body .sidebar-link::before{content:"";position:absolute;left:0;top:11px;bottom:11px;width:3px;border-radius:4px;background:var(--ts-primary);opacity:0;transition:opacity var(--ui-fast)}
+body .sidebar-link.active::before{opacity:1;view-transition-name:workspace-marker}
+body .sidebar-link i{transition:translate var(--ui-fast) var(--ui-ease);width:17px;text-align:center}
+body .app-topbar{padding-inline:32px}
+body .global-search{height:38px;max-width:440px;border:1px solid transparent;transition:border-color var(--ui-fast),background-color var(--ui-fast)}
+body .global-search:focus-within{border-color:var(--ts-primary);background:var(--ts-surface)}
+body .app-content{padding-top:36px}
+body .page-heading,body .workspace-header{margin-bottom:28px}
+body .btn,body .topbar-icon,body .icon-button,body .theme-option{transition:background-color var(--ui-fast),border-color var(--ui-fast),color var(--ui-fast),scale var(--ui-fast) var(--ui-ease)}
+body button:active:not(:disabled),body .btn:active:not(:disabled){scale:.98}
+body .file-card{transition:background-color var(--ui-fast),border-color var(--ui-fast)}
+body .file-card .file-icon{transition:translate var(--ui-normal) var(--ui-ease)}
+body .file-card.selected,body .file-card.is-selected{background:var(--ts-primary-soft)!important}
+body .file-browser.browser-grid{gap:18px}
+body .file-browser.browser-grid .file-card{border-color:var(--ts-border);border-radius:9px}
+body .file-browser.browser-list .file-card{border-radius:0}
+body .table tbody tr,body .playlist-entry,body .service-row{transition:background-color var(--ui-fast)}
+body .form-control,body .form-select{transition:border-color var(--ui-fast),box-shadow var(--ui-fast),background-color var(--ui-fast)}
+body :is(.storage-track,.disk-usage-track,.upload-progress-track,.progress)>:is(span,.progress-bar){transition:width 260ms var(--ui-ease)}
+body progress::-webkit-progress-value{transition:width 260ms var(--ui-ease)}
+body .dropdown-menu.show{animation:ui-pop 150ms var(--ui-ease) both}
+body .modal.fade .modal-dialog{transition:transform 220ms var(--ui-ease),opacity 180ms;transform:translateY(12px)}
+body .modal.show .modal-dialog{transform:none}
+body .modal-backdrop.fade{transition:opacity 180ms}
+body dialog[open]{animation:ui-dialog 220ms var(--ui-ease) both}
+body dialog[open]::backdrop{animation:ui-fade 180ms both}
+body .tooltip.show{animation:ui-fade 120ms both}
+body :is(.btn,.topbar-icon,.icon-button)[disabled]{cursor:default}
+body :is(#servicesRefresh,#activityRefresh,#listenRefresh):disabled i,
+body #listening[aria-busy=true] #listenRefresh i{animation:ui-turn .9s linear infinite}
+body .motion-preference{margin-top:28px}
+body .motion-preference h3{font-size:14px;margin-bottom:10px}
+body .motion-options{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--ts-border);border-radius:8px;max-width:100%}
+body .motion-options button{padding:7px 12px;min-height:36px;border:1px solid transparent;border-radius:5px;background:transparent;color:var(--ts-muted);font-size:13px;font-weight:550}
+body .motion-options button[aria-pressed=true]{background:var(--ts-surface-soft);border-color:var(--ts-border);color:var(--ts-text)}
+.ui-route-progress{position:fixed;z-index:1200;inset:0 0 auto;height:2px;overflow:hidden;background:var(--ts-border);pointer-events:none}
+.ui-route-progress>span{display:block;width:28%;height:100%;background:var(--ts-primary);animation:ui-route 1.2s ease-in-out infinite}
+@keyframes ui-route{from{translate:-110% 0}to{translate:460% 0}}
+@keyframes ui-turn{to{rotate:360deg}}
+@keyframes ui-fade{from{opacity:0}to{opacity:1}}
+@keyframes ui-pop{from{opacity:0;translate:0 -4px}to{opacity:1;translate:0 0}}
+@keyframes ui-dialog{from{opacity:0;translate:0 10px;scale:.99}to{opacity:1;translate:0 0;scale:1}}
+@keyframes ui-page-in{from{opacity:0;translate:0 6px}to{opacity:1;translate:0 0}}
+@keyframes ui-page-out{to{opacity:0}}
+@media(hover:hover) and (pointer:fine){
+ body .sidebar-link:hover i{translate:2px 0}
+ body .file-card:hover .file-icon{translate:0 -2px}
+ body .table tbody tr:hover,body .playlist-entry:hover,body .service-row:hover{background:color-mix(in srgb,var(--ts-surface-soft) 60%,transparent)}
+ body .file-browser.browser-grid .file-card:hover{border-color:var(--ts-border-strong)}
+}
+@media(prefers-reduced-motion:no-preference){
+ @view-transition{navigation:auto}
+ :root{view-transition-name:none}
+ .app-sidebar{view-transition-name:workspace-sidebar}
+ .app-topbar{view-transition-name:workspace-topbar}
+ #mainContent{view-transition-name:workspace-content}
+ ::view-transition-group(*){animation-duration:240ms;animation-timing-function:var(--ui-ease)}
+ ::view-transition-old(workspace-sidebar),::view-transition-new(workspace-sidebar),::view-transition-old(workspace-topbar),::view-transition-new(workspace-topbar){animation:none}
+ ::view-transition-old(workspace-content){animation:ui-page-out 100ms both}
+ ::view-transition-new(workspace-content){animation:ui-page-in 240ms var(--ui-ease) both}
+}
+html[data-motion=reduced] *,html[data-motion=reduced] *::before,html[data-motion=reduced] *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:0s!important;scroll-behavior:auto!important}
+html[data-motion=reduced]::view-transition-group(*),html[data-motion=reduced]::view-transition-old(*),html[data-motion=reduced]::view-transition-new(*){animation:none!important}
+html[data-motion=reduced] .ui-route-progress>span{width:100%;translate:none;opacity:.65}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:0s!important;scroll-behavior:auto!important}::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
+@media(max-width:767px){body .app-content{padding-top:24px}body .app-topbar{padding-inline:16px}body .sidebar-brand{padding-bottom:20px}body .file-browser.browser-grid{gap:12px}.motion-options{display:flex}.motion-options button{flex:1;min-height:42px}}
+
+/* View changes use bounded position animations, not four border transitions per file. */
+body .file-browser[data-ui-view-switching] .file-card,body .file-browser[data-ui-view-switching] .file-card *{transition:none!important}
+
+.music-view-tabs a{position:relative;transition:color var(--ui-fast)}
+.music-view-tabs a[aria-current=page]{border-bottom-color:transparent}
+.music-view-tabs a[aria-current=page]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--ts-primary);view-transition-name:workspace-tab-marker}
+
+body.public-page .public-header{display:flex;align-items:center;justify-content:space-between;max-width:none;width:100%}
+body.public-page .simple-login{display:block;max-width:410px;min-height:calc(100dvh - 220px);padding:clamp(24px,8vh,88px) 0 0;margin:auto}
+body.public-page .simple-login .public-login-form{padding:0!important;justify-content:flex-start}
+body.public-page #mainContent .simple-login h1{font-size:28px!important;letter-spacing:-.035em;margin:0 0 30px!important;line-height:1.2}
+@media(max-width:600px){body .admin-titlebar{flex-direction:column;align-items:stretch!important;gap:18px}body .admin-titlebar>.d-flex{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important}body .admin-titlebar h1{white-space:nowrap}.simple-login .public-login-form .form-control{font-size:16px}}
+
+body.public-page .public-about-hero{min-height:0;padding:36px 0 32px}body.public-page #mainContent .public-about h1{font-size:28px!important;letter-spacing:-.035em;line-height:1.2}body.public-page .public-feature-list{border-top:1px solid var(--ts-border);padding-top:24px}
+
+body .motion-options button{white-space:nowrap}@media(max-width:767px){body .motion-options{display:flex;width:100%}}

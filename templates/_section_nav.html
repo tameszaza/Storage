@@ -1,0 +1,18 @@
+{# One canonical location per feature; these links navigate, they never change data. #}
+{% set ep = request.endpoint or '' %}
+{% set section_links = [] %}
+{% if ep in file_pages %}
+ {% set section_name = 'Files' %}
+ {% set section_links = [('My files',url_for('index'),ep in ['index','user_folder','detail','edit_file']),('Recent',url_for('recent_page'),ep=='recent_page'),('Starred',url_for('starred_files'),ep=='starred_files'),('Shared',url_for('shares_dashboard'),ep=='shares_dashboard'),('Requests',url_for('file_requests_page'),ep=='file_requests_page'),('Trash',url_for('trash_page'),ep=='trash_page')] %}
+ {% if session.get('username')=='Admin' %}{% set section_links = section_links + [('Goodnotes',url_for('goodnotes_statistics'),ep in ['goodnotes_statistics','goodnotes_import_review'])] %}{% endif %}
+{% if ep in ['duplicates_page','advanced_search','integrity_page'] %}{% set section_links=section_links+[({'duplicates_page':'Duplicates','advanced_search':'Search','integrity_page':'Integrity'}[ep],request.path,true)] %}{% endif %}
+{% elif ep in system_pages and session.get('username')=='Admin' %}
+ {% set section_name = 'Server' %}{% set admin_view = request.args.get('view','services') %}
+ {% set section_links = [('Services',url_for('admin'),ep=='admin' and admin_view not in ['accounts','maintenance']),('Activity',url_for('admin_activity'),ep=='admin_activity'),('Storage',url_for('disk_dashboard'),ep=='disk_dashboard'),('Accounts',url_for('admin',view='accounts'),ep=='admin' and admin_view=='accounts'),('Maintenance',url_for('admin',view='maintenance'),ep in ['admin_logs','view_transfer_logs','backup_page','activity_page','network_test_page'] or ep=='admin' and admin_view=='maintenance'),('Settings',url_for('server_settings'),ep=='server_settings')] %}
+{% elif ep.startswith('music_sync') %}
+ {% set section_name='Music' %}{% set section_links=[('Listening',url_for('music_sync_page'),music_view=='listening'),('Playlists',url_for('music_sync_page',view='playlists'),music_view|default('playlists')=='playlists')] %}
+{% elif ep == 'chat_page' or ep.startswith('chat_archive') %}
+ {% set section_name = 'Assistant' %}{% set section_links = [('Chat',url_for('chat_page'),ep=='chat_page')] %}
+ {% if session.get('username')=='Admin' %}{% set section_links=section_links+[('Archive',url_for('chat_archive_page'),ep.startswith('chat_archive'))] %}{% endif %}
+{% endif %}
+{% if section_links %}<nav class="section-nav" aria-label="{{ section_name }} sections">{% for label,href,active in section_links %}<a href="{{ href }}"{% if active %} class="active" aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}</nav>{% endif %}

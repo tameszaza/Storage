@@ -27,7 +27,7 @@
     {% for image in images %}
         <article class="gallery-card glass-card polished-gallery-card" data-name="{{ image.name|lower }}">
             <a class="gallery-image-link" href="{{ url_for('preview_file', target=image.path) }}" aria-label="Preview {{ image.name }}">
-                <img src="{{ url_for('raw_file', target=image.path) }}" alt="{{ image.name }}" loading="lazy">
+                <img src="{{ url_for('raw_file', target=image.path, preview=preview_variant(image.name, 'thumb')) }}" alt="{{ image.name }}" loading="lazy">
             </a>
             <div class="gallery-card-body">
                 <strong title="{{ image.name }}">{{ image.name }}</strong>

@@ -124,3 +124,12 @@ def raw(name):
 def register_routes(app):
     app.add_url_rule('/obsidian-images/upload', 'obsidian_image_upload', upload, methods=['POST'])
     app.add_url_rule('/obsidian-images/<name>', 'obsidian_image_raw', raw)
+
+
+# The same scoped key/NAS owns generated drawing previews.
+_original_register_routes=register_routes
+def register_routes(app):
+    _original_register_routes(app)
+    from routes import drawing_previews
+    import sys
+    drawing_previews.register(app,sys.modules[__name__])

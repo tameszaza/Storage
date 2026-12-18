@@ -40,11 +40,15 @@ def _admin_asset_version() -> int:
 
 @admin_required
 def admin():
-    users = load_users()
-    usage = collect_system_usage()
-    user_storage = user_storage_usage(users.keys())
+    view = request.args.get("view", "services")
+    if view not in ("services", "accounts", "maintenance"):
+        return redirect(url_for("admin"))
+    users = load_users() if view == "accounts" else {}
+    usage = collect_system_usage() if view == "services" else {"uptime": ""}
+    user_storage = user_storage_usage(users.keys()) if view == "accounts" else {}
     return render_template(
         "admin_panel.html",
+        admin_view=view,
         users=users,
         user_storage=user_storage,
         uptime=usage["uptime"],
@@ -262,53 +266,53 @@ def clear_transfer_logs():
 @admin_required
 def reset_user(username):
     if username == "Admin":
-        flash("The owner account cannot be reset here. Use Settings to change its password.", "warning")
-        return redirect(url_for("admin"))
+        flash("The owner account cannot be reset here. Use Account settings to change its password.", "warning")
+        return redirect(url_for("admin", view="accounts"))
     users = load_users()
     if username in users:
         del users[username]
         save_users(users)
         logging.info("User login reset by Admin: %s", username)
         flash(f"Login record removed for {username}.", "success")
-    return redirect(url_for("admin"))
+    return redirect(url_for("admin", view="accounts"))
 
 
 @admin_required
 def remove_user(username):
     if username == "Admin":
         flash("The owner account and its storage cannot be removed here.", "warning")
-        return redirect(url_for("admin"))
+        return redirect(url_for("admin", view="accounts"))
     users = load_users()
     if username not in users:
         flash("User not found; no storage was removed.", "warning")
-        return redirect(url_for("admin"))
+        return redirect(url_for("admin", view="accounts"))
     user_path = safe_upload_path(username)
     if Path(user_path).parent != Path(safe_upload_path("")):
         flash("Invalid user storage path; nothing was removed.", "danger")
-        return redirect(url_for("admin"))
+        return redirect(url_for("admin", view="accounts"))
     if os.path.islink(user_path):
         flash("User storage is a link; inspect it before removal.", "danger")
-        return redirect(url_for("admin"))
+        return redirect(url_for("admin", view="accounts"))
     if os.path.exists(user_path):
         shutil.rmtree(user_path)
     del users[username]
     save_users(users)
     logging.info("User removed by Admin: %s", username)
     flash(f"Removed {username} and its storage folder.", "success")
-    return redirect(url_for("admin"))
+    return redirect(url_for("admin", view="accounts"))
 
 
 @admin_required
 def suspend_user(username):
     if username == "Admin":
         flash("The owner account cannot be suspended.", "warning")
-        return redirect(url_for("admin"))
+        return redirect(url_for("admin", view="accounts"))
     users = load_users()
     if username in users:
         users[username]["suspended"] = True
         save_users(users)
         logging.info("User suspended by Admin: %s", username)
-    return redirect(url_for("admin"))
+    return redirect(url_for("admin", view="accounts"))
 
 
 @admin_required
@@ -318,7 +322,7 @@ def unsuspend_user(username):
         users[username]["suspended"] = False
         save_users(users)
         logging.info("User unsuspended by Admin: %s", username)
-    return redirect(url_for("admin"))
+    return redirect(url_for("admin", view="accounts"))
 
 
 @admin_required
@@ -329,18 +333,18 @@ def clear_all_charts():
     except Exception as exc:
         logging.exception("Error clearing charts")
         flash(f"Error clearing charts: {exc}", "danger")
-    return redirect(url_for("admin"))
+    return redirect(url_for("admin", view="maintenance"))
 
 
 @admin_required
 def set_user_quota(username):
     if username == "Admin":
         flash("The owner account has no storage quota.", "warning")
-        return redirect(url_for("admin"))
+        return redirect(url_for("admin", view="accounts"))
     users = load_users()
     if username not in users:
         flash("User not found.", "warning")
-        return redirect(url_for("admin"))
+        return redirect(url_for("admin", view="accounts"))
     quota_gb = request.form.get("quota_gb", "").strip()
     try:
         quota = float(quota_gb)
@@ -349,7 +353,7 @@ def set_user_quota(username):
     users[username]["quota_bytes"] = int(quota * 1024 * 1024 * 1024) if quota > 0 else 0
     save_users(users)
     flash(f"Quota updated for {username}.", "success")
-    return redirect(url_for("admin"))
+    return redirect(url_for("admin", view="accounts"))
 
 
 def register_routes(app):

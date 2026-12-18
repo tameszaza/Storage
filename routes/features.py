@@ -11,6 +11,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from flask import abort, after_this_request, current_app, flash, jsonify, redirect, render_template, request, send_file, send_from_directory, session, url_for
 
+from lib.heic_preview import heic_preview, preview_variant
 from lib.activity import list_activity, log_activity
 from lib.duplicate_scan import scan_status, start_scan
 from lib.backup import create_backup_zip
@@ -99,6 +100,9 @@ def raw_file():
     absolute = safe_upload_path(target)
     if not os.path.isfile(absolute):
         abort(404)
+    preview = heic_preview(absolute)
+    if preview is not None:
+        return preview
     return send_from_directory(os.path.dirname(absolute), os.path.basename(absolute))
 
 
@@ -767,6 +771,7 @@ def settings_page():
     )
 
 def register_routes(app):
+    app.jinja_env.globals["preview_variant"] = preview_variant
     app.add_url_rule("/recent", "recent_page", recent_page)
     app.add_url_rule("/settings", "settings_page", settings_page, methods=["GET", "POST"])
     app.add_url_rule("/preview", "preview_file", preview_file)

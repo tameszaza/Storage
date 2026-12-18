@@ -20,7 +20,7 @@
     <div class="preview-content-grid">
         <section class="glass-card preview-shell clean-preview-shell" aria-label="Preview of {{ name }}">
             {% if image %}
-                <div class="preview-stage image-stage"><img class="full-preview-image" src="{{ url_for('raw_file', target=target) }}" alt="Preview of {{ name }}"></div>
+                <div class="preview-stage image-stage"><img class="full-preview-image" src="{{ url_for('raw_file', target=target, preview=preview_variant(name, 'full')) }}" alt="Preview of {{ name }}"></div>
             {% elif video %}
                 <div class="preview-stage media-stage"><video class="full-preview-video" src="{{ url_for('raw_file', target=target) }}" controls preload="metadata" aria-label="Video player for {{ name }}"></video></div>
             {% elif audio %}

@@ -24,6 +24,7 @@ from routes.transcription import admin as review_admin, store as review_store
 from lib import lyric_review
 from lib.transcription_store import QueueError
 from lib.navidrome_stats import playlist_playback_stats
+from lib.listening_analytics import listening_analytics
 
 
 def _file_stamp(path: Path) -> tuple[int, int]:
@@ -108,7 +109,8 @@ def _playlist_sync_summary(item: dict, health: dict[str, int]) -> dict[str, int]
 def music_sync_page():
     music_folder = current_app.config["MUSIC_FOLDER"]
     playlists = list_playlists()
-    for item in playlists:
+    view = "playlists" if request.args.get("view") == "playlists" else "listening"
+    for item in playlists if view == "playlists" else []:
         item["lyrics_summary"] = _playlist_lyric_summary(item)
         item["sync_summary"] = _playlist_sync_summary(item, item["lyrics_summary"])
         item["playback_stats"] = playlist_playback_stats(item)
@@ -117,9 +119,35 @@ def music_sync_page():
         playlists=playlists,
         schedules=SCHEDULES,
         music_folder=music_folder,
-        music_size=format_bytes(get_folder_size(music_folder)),
+        music_size=format_bytes(get_folder_size(music_folder)) if view == "playlists" else "",
+        music_view=view,
         lyrics_csrf=session.setdefault("transcription_csrf",secrets.token_urlsafe(32)),
     )
+
+
+@admin_required
+def music_sync_analytics():
+    period = request.args.get("range", "30d").strip()
+    listener = request.args.get("listener", "").strip()
+    playlist_id = request.args.get("playlist", "").strip()
+    day = request.args.get("day", "").strip()
+    if len(period) > 8 or len(listener) > 128 or len(playlist_id) > 128 or len(day) > 10:
+        return jsonify(error="Choose a valid listening filter."), 400
+    playlist_file = ""
+    if playlist_id:
+        item = next((p for p in list_playlists() if str(p["id"]) == playlist_id), None)
+        if item is None:
+            return jsonify(error="Choose an available playlist."), 400
+        playlist_file = item.get("playlist_file_name") or ""
+        if not playlist_file:
+            return jsonify(available=False, reason="This playlist is not ready in Navidrome yet.")
+    try:
+        response = jsonify(listening_analytics(period, listener, playlist_file, day))
+    except ValueError as error:
+        return jsonify(error=str(error)), 400
+    response.headers["Cache-Control"] = "private, no-store"
+    response.headers["Vary"] = "Cookie"
+    return response
 
 
 @admin_required
@@ -139,7 +167,7 @@ def music_sync_add():
         flash(str(exc), "danger")
     else:
         flash(f"Added {item['name']}. The sync worker will process it shortly.", "success")
-    return redirect(url_for("music_sync_page"))
+    return redirect(url_for("music_sync_page", view="playlists"))
 
 
 @admin_required
@@ -147,7 +175,7 @@ def music_sync_now(playlist_id: str):
     if not request_sync(playlist_id):
         abort(404)
     flash("Quick sync queued.", "success")
-    return redirect(url_for("music_sync_page"))
+    return redirect(url_for("music_sync_page", view="playlists"))
 
 
 @admin_required
@@ -155,7 +183,7 @@ def music_sync_toggle(playlist_id: str):
     if not set_enabled(playlist_id, request.form.get("enabled") == "1"):
         abort(404)
     flash("Playlist schedule updated.", "success")
-    return redirect(url_for("music_sync_page"))
+    return redirect(url_for("music_sync_page", view="playlists"))
 
 
 @admin_required
@@ -169,7 +197,7 @@ def music_sync_schedule(playlist_id: str):
         if not updated:
             abort(404)
         flash("Playlist sync frequency updated.", "success")
-    return redirect(url_for("music_sync_page"))
+    return redirect(url_for("music_sync_page", view="playlists"))
 
 
 @admin_required
@@ -178,7 +206,7 @@ def music_sync_delete(playlist_id: str):
         flash("That playlist was not found or its file deletion is already queued.", "danger")
     else:
         flash("Sync entry removed. Downloaded music was kept.", "success")
-    return redirect(url_for("music_sync_page"))
+    return redirect(url_for("music_sync_page", view="playlists"))
 
 
 @admin_required
@@ -187,7 +215,7 @@ def music_sync_delete_files(playlist_id: str):
         flash("That playlist is currently syncing or was not found.", "danger")
     else:
         flash("Playlist deletion queued: its downloaded songs and Navidrome playlist will be removed.", "success")
-    return redirect(url_for("music_sync_page"))
+    return redirect(url_for("music_sync_page", view="playlists"))
 
 
 @admin_required
@@ -242,6 +270,7 @@ def register_routes(app):
     app.add_url_rule('/music-sync/lyrics/<job_id>','music_sync_lyrics_edit',lyrics_edit,methods=['GET','POST'])
     app.add_url_rule('/music-sync/lyrics/<job_id>/status','music_sync_lyrics_status',lyrics_status)
     app.add_url_rule('/music-sync/lyrics/<job_id>/audio','music_sync_lyrics_audio',lyrics_audio)
+    app.add_url_rule("/music-sync/analytics", "music_sync_analytics", music_sync_analytics)
     app.add_url_rule("/music-sync", "music_sync_page", music_sync_page)
     app.add_url_rule("/music-sync/add", "music_sync_add", music_sync_add, methods=["POST"])
     app.add_url_rule("/music-sync/<playlist_id>/sync", "music_sync_now", music_sync_now, methods=["POST"])

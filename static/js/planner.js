@@ -40,14 +40,36 @@
         const eventModalElement = document.getElementById("eventCreateModal");
         const eventModal = eventModalElement && window.bootstrap ? bootstrap.Modal.getOrCreateInstance(eventModalElement) : null;
         const eventDate = document.getElementById("eventDate");
+        const eventEndDate = document.getElementById("eventEndDate");
         const eventTitle = document.getElementById("eventTitle");
         const allDay = document.getElementById("eventAllDay");
         const timeFields = document.querySelector("[data-event-time-fields]");
         const startTime = document.getElementById("eventStart");
+        const endTime = document.getElementById("eventEnd");
+
+        function bindDateRange(start, end, onChange) {
+            if (!start || !end) return () => {};
+            let previousStart = start.value;
+            const refresh = (preserveEnd = false) => {
+                if (!preserveEnd && (!end.value || end.value === previousStart || end.value < start.value)) {
+                    end.value = start.value;
+                }
+                end.min = start.value;
+                previousStart = start.value;
+                onChange();
+            };
+            start.addEventListener("change", () => refresh());
+            end.addEventListener("change", onChange);
+            refresh(true);
+            return () => refresh(true);
+        }
+        const refreshCreateDates = bindDateRange(eventDate, eventEndDate, updateAllDay);
 
         document.querySelectorAll("[data-create-date]").forEach((button) => {
             button.addEventListener("click", () => {
                 if (eventDate) eventDate.value = button.dataset.createDate || "";
+                if (eventEndDate) eventEndDate.value = button.dataset.createDate || "";
+                refreshCreateDates();
                 eventModal?.show();
             });
         });
@@ -57,6 +79,7 @@
             const hidden = Boolean(allDay?.checked);
             if (timeFields) timeFields.hidden = hidden;
             if (startTime) startTime.required = !hidden;
+            if (endTime) endTime.required = !hidden && eventEndDate?.value > eventDate?.value;
         }
         allDay?.addEventListener("change", updateAllDay);
         updateAllDay();
@@ -85,11 +108,13 @@
         const editEnd = document.getElementById("eventEditEnd");
         const editLocation = document.getElementById("eventEditLocation");
         const editNotes = document.getElementById("eventEditNotes");
+        const refreshEditDates = bindDateRange(editDate, editEndDate, updateEditAllDay);
 
         function updateEditAllDay() {
             const hidden = Boolean(editAllDay?.checked);
             if (editTimeFields) editTimeFields.hidden = hidden;
             if (editStart) editStart.required = !hidden;
+            if (editEnd) editEnd.required = !hidden && editEndDate?.value > editDate?.value;
         }
         editAllDay?.addEventListener("change", updateEditAllDay);
         updateEditAllDay();
@@ -118,6 +143,7 @@
                     if (editTitle) editTitle.value = item.title || "";
                     if (editDate) editDate.value = item.date || "";
                     if (editEndDate) editEndDate.value = item.end_date || item.date || "";
+                    refreshEditDates();
                     if (editAllDay) editAllDay.checked = Boolean(item.all_day);
                     if (editStart) editStart.value = item.start_time || "";
                     if (editEnd) editEnd.value = item.end_time || "";
@@ -165,14 +191,14 @@
         applyFilter("open");
 
         const calendarTaskButtons = Array.from(document.querySelectorAll("[data-calendar-task-id]"));
-        const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+        const reduceMotion = () => document.documentElement.dataset.motion === "reduced" || window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
         calendarTaskButtons.forEach((button) => {
             button.addEventListener("click", () => {
                 const taskId = button.dataset.calendarTaskId || "";
                 const taskItem = todoItems.find((item) => item.dataset.todoId === taskId);
                 if (!taskItem) return;
                 if (taskItem.hidden) applyFilter("all");
-                taskItem.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
+                taskItem.scrollIntoView({ behavior: reduceMotion() ? "auto" : "smooth", block: "center" });
                 taskItem.classList.remove("is-calendar-focus");
                 window.requestAnimationFrame(() => taskItem.classList.add("is-calendar-focus"));
                 window.setTimeout(() => taskItem.classList.remove("is-calendar-focus"), 1800);

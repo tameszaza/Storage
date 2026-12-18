@@ -946,7 +946,7 @@ body[data-page="chat_page"] .app-content {
     padding-bottom: 16px;
 }
 body[data-page="chat_page"] .chat-page-shell {
-    height: calc(100dvh - 96px);
+    height: calc(100dvh - 169px);
     min-height: 0;
     gap: 12px;
 }
@@ -1014,7 +1014,7 @@ body[data-page="chat_page"] #chatForm .composer-input {
         padding-bottom: 12px;
     }
     body[data-page="chat_page"] .chat-page-shell {
-        height: calc(100dvh - 84px);
+        height: calc(100dvh - 153px);
         min-height: 0;
         gap: 8px;
     }

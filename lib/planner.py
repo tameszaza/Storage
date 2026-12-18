@@ -204,6 +204,8 @@ def _event_values(values: dict[str, Any], existing: dict[str, Any] | None = None
     end_time = "" if all_day else _time_value(
         values.get("end_time") if supplied("end_time") else current.get("end_time")
     )
+    if not all_day and end_date > event_date and not end_time:
+        raise PlannerValidationError("An end time is required for a timed event spanning multiple days.")
     if end_date == event_date and end_time and end_time <= start_time:
         raise PlannerValidationError("End time must be after the start time.")
 
@@ -401,13 +403,5 @@ def delete_todo(username: str, todo_id: str) -> bool:
 
 
 def month_grid(year: int, month: int) -> list[list[date]]:
-    first_weekday, days_in_month = calendar.monthrange(year, month)
-    first = date(year, month, 1)
-    start_ordinal = first.toordinal() - first_weekday
-    weeks: list[list[date]] = []
-    for week_index in range(6):
-        week = [date.fromordinal(start_ordinal + week_index * 7 + day_index) for day_index in range(7)]
-        weeks.append(week)
-    if weeks[-1][0].month != month and days_in_month <= 28 + (7 - first_weekday):
-        weeks.pop()
-    return weeks
+    """Return complete Sunday–Saturday weeks covering the requested month."""
+    return calendar.Calendar(firstweekday=calendar.SUNDAY).monthdatescalendar(year, month)

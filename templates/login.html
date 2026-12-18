@@ -1,30 +1,42 @@
 {% extends "base.html" %}
 {% block title %}Log in · Tamestorage{% endblock %}
-{% block page_style %}<link href="{{ url_for('static', filename='css/public.css') }}?v=20260924b" rel="stylesheet">{% endblock %}
+{% block page_style %}<link href="{{ url_for('static', filename='css/public.css') }}?v=20260924b" rel="stylesheet"><style>
+.signin-mark{width:74px;height:62px;margin-bottom:16px;align-self:flex-start}
+@media(prefers-reduced-motion:no-preference){
+  html[data-motion=full] .sign-in-layer{animation:stack-in .55s ease-out}
+  html[data-motion=full] .public-login-form:focus-within .sign-in-layer{transform:translateY(-3px)}
+  html[data-motion=full] .sign-in-layer{transition:transform .25s ease}
+  @keyframes stack-in{from{transform:translateY(-10px);opacity:0}}
+}
+@media(max-height:680px){.signin-mark{display:none}}
+</style>{% endblock %}
 {% block content %}
-<section class="public-login" aria-labelledby="login-title">
+<section class="public-login simple-login" aria-labelledby="login-title">
     <form method="POST" class="public-login-form">
-        <span class="public-kicker">Your private workspace</span>
-        <h1 id="login-title">Welcome back.</h1>
-        <p>Sign in to your files, media and schedule.</p>
+        <svg aria-hidden="true" class="signin-mark" viewBox="0 0 100 84" fill="none">
+          <defs>
+            <linearGradient id="sign-in-blue" x2=".7" y2="1"><stop stop-color="#96e1ff"/><stop offset="1" stop-color="#265bd7"/></linearGradient>
+            <path id="sign-in-tile" d="M6 25Q0 22 6 19L45 1Q50-1 55 1L94 19Q100 22 94 25L55 44Q50 46 45 44Z"/>
+          </defs>
+          <use href="#sign-in-tile" y="37" fill="#425e94"/>
+          <use href="#sign-in-tile" y="30" fill="#96b6df"/>
+          <use href="#sign-in-tile" y="22" fill="#153f9e"/>
+          <g class="sign-in-layer">
+            <use href="#sign-in-tile" y="14" fill="#184fca"/>
+            <use href="#sign-in-tile" y="8" fill="url(#sign-in-blue)" stroke="#96cdff"/>
+            <path d="M36 38a6 6 0 0 1 0-12 10 10 0 0 1 19-1 7 7 0 1 1 5 13Z" fill="white"/>
+            <path d="M49 36v-9m-4 4 4-4 4 4" stroke="#3675e9" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </g>
+        </svg>
+        <h1 id="login-title">Sign in</h1>
         {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
         <label class="form-label" for="username">Username</label>
         <input class="form-control" id="username" type="text" name="username" autocomplete="username" placeholder="Username" required autofocus>
         <label class="form-label" for="password">Password</label>
         <input class="form-control" id="password" type="password" name="password" autocomplete="current-password" placeholder="Password" required>
-        <button class="btn btn-primary" type="submit">Log in <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
+        <button class="btn btn-primary" type="submit">Sign in <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></button>
         <a class="public-login-about" href="{{ url_for('introduction') }}">What is Tamestorage? <i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i></a>
     </form>
-    <aside class="public-showcase" aria-label="Tamestorage overview">
-        <div class="public-showcase-top"><span class="public-showcase-mark"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i></span><span>One place for everything</span></div>
-        <div class="public-showcase-title">Your space.<br><span>Always within reach.</span></div>
-        <p>Keep what matters together and pick up where you left off, on any device.</p>
-        <div class="public-showcase-preview" aria-hidden="true">
-            <div class="preview-heading"><span><i class="fa-solid fa-folder-open"></i> My files</span><span>● ● ●</span></div>
-            <div class="preview-row"><span class="preview-symbol"><i class="fa-regular fa-folder"></i></span><span>Documents</span><i class="fa-solid fa-chevron-right"></i></div>
-            <div class="preview-row"><span class="preview-symbol"><i class="fa-solid fa-music"></i></span><span>Music</span><i class="fa-solid fa-chevron-right"></i></div>
-            <div class="preview-row"><span class="preview-symbol"><i class="fa-solid fa-film"></i></span><span>Videos</span><i class="fa-solid fa-chevron-right"></i></div>
-        </div>
-    </aside>
+
 </section>
 {% endblock %}

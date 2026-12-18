@@ -10,7 +10,7 @@
         </div>
         <div class="button-row log-page-actions">
             <a class="btn btn-outline-primary" href="{{ url_for(alternate_endpoint) }}">{{ alternate_label }}</a>
-            <a class="btn btn-outline-secondary" href="{{ url_for('admin') }}">Admin</a>
+            
             <form action="{{ url_for(clear_endpoint) }}" method="POST" data-confirm="Clear all {{ page_title|lower }}?">
                 <button class="btn btn-outline-danger" type="submit">Clear</button>
             </form>

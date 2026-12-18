@@ -77,7 +77,7 @@ def task_activity(job,state):
     elif job.get('code')=='waiting-previous':label='Waiting for the previous task · '+title
     elif job.get('code')=='repairing-output':label='Adjusting the next step · '+title
     elif job.get('status')=='queued' and not state.get('plan_count'):
-        label='Starting: '+title
+        label='Waiting to start: '+title
     return {'title':title,'step':label,'completed':sum(bool(g.get('done')) for g in goals),'total':len(goals)}
 
 

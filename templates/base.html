@@ -17,6 +17,9 @@
                 ? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
                 : preference;
             var root = document.documentElement;
+            var motionPreference = "system";
+            try { motionPreference = localStorage.getItem("workspace-motion") || "system"; } catch (_error) {}
+            root.dataset.motion = motionPreference === "reduced" || window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "reduced" : "full";
             root.dataset.theme = resolved;
             root.dataset.bsTheme = resolved;
             root.dataset.themePreference = preference;
@@ -34,14 +37,17 @@
     <link rel="icon" href="{{ url_for('static', filename='images/favicon.svg') }}" type="image/svg+xml">
     <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
     {% block link %}{% endblock %}
-    <link href="{{ url_for('static', filename='css/workspace.css') }}?v=20261012dark" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/workspace.css') }}?v=20261211" rel="stylesheet">
     {% block page_style %}{% endblock %}
+    <link href="{{ url_for('static', filename='css/interface.css') }}?v=20261209b" rel="stylesheet">
 </head>
 <body data-page="{{ request.endpoint }}" class="antialiased{% if session.get('logged_in') %} authenticated{% else %} public-page{% endif %}">
 <script>
     document.body.dataset.theme = document.documentElement.dataset.theme || "light";
     document.body.dataset.themePreference = document.documentElement.dataset.themePreference || "light";
 </script>
+<div id="uiRouteProgress" class="ui-route-progress" hidden aria-hidden="true"><span></span></div>
+<span id="uiRouteStatus" class="visually-hidden" role="status" aria-live="polite"></span>
 <a class="skip-link" href="#mainContent">Skip to main content</a>
 {% if session.get('logged_in') %}
     <div class="app-layout">
@@ -51,21 +57,22 @@
                 <span class="sidebar-brand-mark"><i class="fa-solid fa-cloud-arrow-up"></i></span>
                 <span class="sidebar-brand-copy"><strong>Tamestorage</strong></span>
             </a>
-            <nav class="sidebar-nav">
+            {% set ep = request.endpoint or '' %}
+            {% set file_pages = ['index','user_folder','recent_page','shares_dashboard','starred_files','trash_page','file_requests_page','advanced_search','goodnotes_statistics','goodnotes_import_review','duplicates_page','detail','edit_file','integrity_page'] %}
+            {% set system_pages = ['admin','admin_activity','disk_dashboard','server_settings','admin_logs','view_transfer_logs','backup_page','activity_page','network_test_page'] %}
+            <nav class="sidebar-nav" aria-label="Main navigation">
                 <p class="sidebar-label">Workspace</p>
-                <a class="sidebar-link {% if request.endpoint in ['index', 'user_folder'] %}active{% endif %}" href="{{ url_for('index') }}"><i class="fa-regular fa-folder-open"></i><span>My Files</span></a>
-                <a class="sidebar-link {% if request.endpoint == 'recent_page' %}active{% endif %}" href="{{ url_for('recent_page') }}"><i class="fa-regular fa-clock"></i><span>Recent</span></a>
-                <a class="sidebar-link {% if request.endpoint == 'shares_dashboard' %}active{% endif %}" href="{{ url_for('shares_dashboard') }}"><i class="fa-solid fa-user-group"></i><span>Shared</span></a>
-                <a class="sidebar-link {% if request.endpoint == 'starred_files' %}active{% endif %}" href="{{ url_for('starred_files') }}"><i class="fa-regular fa-star"></i><span>Starred</span></a>
-                <a class="sidebar-link {% if request.endpoint == 'trash_page' %}active{% endif %}" href="{{ url_for('trash_page') }}"><i class="fa-regular fa-trash-can"></i><span>Trash</span></a>
-                <p class="sidebar-label sidebar-label-spaced">Tools</p>
-                {% if session.get('username') == 'Admin' %}<a class="sidebar-link {% if request.endpoint and request.endpoint.startswith('videos_') %}active{% endif %}" href="{{ url_for('videos_page') }}"><i class="fa-solid fa-film"></i><span>Videos</span></a>{% endif %}
-                <a class="sidebar-link {% if request.endpoint == 'file_requests_page' %}active{% endif %}" href="{{ url_for('file_requests_page') }}"><i class="fa-regular fa-paper-plane"></i><span>File requests</span></a>
-                <a class="sidebar-link {% if request.endpoint and request.endpoint.startswith('planner_') %}active{% endif %}" href="{{ url_for('planner_page') }}"><i class="fa-regular fa-calendar-check"></i><span>Schedule &amp; tasks</span></a>
-                <a class="sidebar-link {% if request.endpoint == 'chat_page' %}active{% endif %}" href="{{ url_for('chat_page') }}"><i class="fa-solid fa-wand-magic-sparkles"></i><span>AI assistant</span></a>
-                {% if session.get('username') == 'Admin' %}<a class="sidebar-link {% if request.endpoint and request.endpoint.startswith('music_sync') %}active{% endif %}" href="{{ url_for('music_sync_page') }}"><i class="fa-solid fa-music"></i><span>Music sync</span></a>{% endif %}
-                {% if session.get('username') == 'Admin' %}<a class="sidebar-link {% if request.endpoint == 'disk_dashboard' %}active{% endif %}" href="{{ url_for('disk_dashboard') }}"><i class="fa-solid fa-hard-drive"></i><span>Disk space</span></a>{% endif %}
-                {% if session.get('username') == 'Admin' %}<a class="sidebar-link {% if request.endpoint in ('admin','admin_activity','goodnotes_import_review') or (request.endpoint or '').startswith('transcription_') or (request.endpoint or '').startswith('chat_archive') %}active{% endif %}" href="{{ url_for('admin') }}"><i class="fa-solid fa-gauge-high"></i><span>Admin center</span></a>{% endif %}
+                <a class="sidebar-link {{ 'active' if ep in file_pages }}" {% if ep in file_pages %}aria-current="page"{% endif %} href="{{ url_for('index') }}"><i class="fa-regular fa-folder-open" aria-hidden="true"></i><span>Files</span></a>
+                <a class="sidebar-link {{ 'active' if ep.startswith('planner_') }}" {% if ep.startswith('planner_') %}aria-current="page"{% endif %} href="{{ url_for('planner_page') }}"><i class="fa-regular fa-calendar-check" aria-hidden="true"></i><span>Calendar &amp; tasks</span></a>
+                <a class="sidebar-link {{ 'active' if ep == 'chat_page' or ep.startswith('chat_archive') }}" {% if ep == 'chat_page' or ep.startswith('chat_archive') %}aria-current="page"{% endif %} href="{{ url_for('chat_page') }}"><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i><span>Assistant</span></a>
+                {% if session.get('username') == 'Admin' %}
+                <a class="sidebar-link {{ 'active' if ep.startswith('transcription_') }}" {% if ep.startswith('transcription_') %}aria-current="page"{% endif %} href="{{ url_for('transcription_page') }}"><i class="fa-solid fa-microphone" aria-hidden="true"></i><span>Transcription</span></a>
+                <p class="sidebar-label sidebar-label-spaced">Media</p>
+                <a class="sidebar-link {{ 'active' if ep.startswith('music_sync') }}" {% if ep.startswith('music_sync') %}aria-current="page"{% endif %} href="{{ url_for('music_sync_page') }}"><i class="fa-solid fa-music" aria-hidden="true"></i><span>Music</span></a>
+                <a class="sidebar-link {{ 'active' if ep.startswith('videos_') }}" {% if ep.startswith('videos_') %}aria-current="page"{% endif %} href="{{ url_for('videos_page') }}"><i class="fa-solid fa-film" aria-hidden="true"></i><span>Videos</span></a>
+                <p class="sidebar-label sidebar-label-spaced">System</p>
+                <a class="sidebar-link {{ 'active' if ep in system_pages }}" {% if ep in system_pages %}aria-current="page"{% endif %} href="{{ url_for('admin') }}"><i class="fa-solid fa-server" aria-hidden="true"></i><span>Server</span></a>
+                {% endif %}
             </nav>
             <div class="sidebar-bottom">
                 <div class="sidebar-storage">
@@ -103,6 +110,7 @@
         <main id="mainContent" class="public-content" tabindex="-1">
 {% endif %}
             {% with messages = get_flashed_messages(with_categories=true) %}{% if messages %}<div class="flash-stack">{% for category, message in messages %}<div class="alert alert-{{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}{% endwith %}
+            {% if session.get("logged_in") %}{% include "_section_nav.html" %}{% endif %}
             {% block content %}{% endblock %}
         </main>
 {% if session.get('logged_in') %}
@@ -115,6 +123,7 @@
 <script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
 <script src="{{ url_for('static', filename='js/app.js') }}?v=20261012dark"></script>
 <script src="{{ url_for('static', filename='js/workspace.js') }}?v=20260906b" defer></script>
+<script src="{{ url_for('static', filename='js/interface.js') }}?v=20261212modal" defer></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

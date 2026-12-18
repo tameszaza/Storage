@@ -75,11 +75,10 @@ def playlist_playback_stats(item: dict) -> dict[str, object]:
                     COUNT(DISTINCT CASE WHEN COALESCE(a.play_count, 0) > 0 THEN pt.media_file_id END),
                     COALESCE(SUM(COALESCE(a.play_count, 0)), 0),
                     MAX(a.play_date)
-                FROM playlist_tracks AS pt
+                FROM (SELECT DISTINCT media_file_id FROM playlist_tracks WHERE playlist_id = ?) AS pt
                 LEFT JOIN annotation AS a
                   ON a.item_id = pt.media_file_id
                  AND a.item_type = 'media_file'
-                WHERE pt.playlist_id = ?
                 """,
                 (playlist_id,),
             ).fetchone()

@@ -11,7 +11,7 @@
 
 <section class="workspace-header glass-card">
     <div>
-        <h1>{{ path.split('/')[-1] if path else 'My Files' }}</h1>
+        <h1>{{ path.split('/')[-1] if path else 'My files' }}</h1>
         <nav class="breadcrumb-line" aria-label="Current folder path">
             <a href="{{ url_for('index') }}" {% if not path %}aria-current="page"{% endif %}>Root</a>
             {% set crumbs = namespace(current='') %}
@@ -64,9 +64,18 @@
 <div class="content-section-heading"><div><h2>Folders and files</h2></div></div>
 <section class="toolbar glass-card{% if not files and not search_query %} empty-folder-toolbar{% endif %}" aria-label="File manager tools">
     <div class="toolbar-primary-actions">
-        <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#newFolderModal" title="Create a folder in this location"><i class="fa-solid fa-folder-plus" aria-hidden="true"></i> New folder</button>
-        <button class="btn btn-outline-primary" type="button" data-bs-toggle="modal" data-bs-target="#newTextModal" title="Create a text or code file and open the web editor"><i class="fa-solid fa-file-circle-plus" aria-hidden="true"></i> New text file</button>
-        <a class="btn btn-outline-primary" href="#dropArea" title="Open the upload panel"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> Upload</a>
+        <a class="btn btn-primary" href="#dropArea" title="Open the upload panel"><i class="fa-solid fa-cloud-arrow-up" aria-hidden="true"></i> Upload</a>
+        <button class="btn btn-outline-secondary" type="button" data-bs-toggle="modal" data-bs-target="#newFolderModal" title="Create a folder in this location"><i class="fa-solid fa-folder-plus" aria-hidden="true"></i> New folder</button>
+        <div class="dropdown file-tools-menu">
+            <button class="btn btn-outline-secondary" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="More file tools"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i><span>More</span></button>
+            <div class="dropdown-menu dropdown-menu-end">
+                <button class="dropdown-item" type="button" data-bs-toggle="modal" data-bs-target="#newTextModal">New text file</button>
+                <a class="dropdown-item" href="{{ url_for('detail',directory=path or 'Root') }}">Folder details</a>
+                <a class="dropdown-item" href="{{ url_for('duplicates_page') }}">Find duplicates</a>
+                <a class="dropdown-item" href="{{ url_for('advanced_search') }}">Advanced search</a>
+                {% if path and files %}<div class="dropdown-divider"></div><form action="{{ url_for('download_folder',path=path) }}" method="POST" data-confirm="Download this folder as a zip file?"><button class="dropdown-item" type="submit">Download folder</button></form>{% endif %}
+            </div>
+        </div>
     </div>
     {% if files or search_query %}
     <form action="{{ url_for('index', path=path) }}" method="GET" class="file-toolbar-search" role="search">
@@ -233,7 +242,7 @@
                     <a class="quick-file-action" href="{{ url_for('metadata_page', target=item_path) }}" title="View file details, tags, and notes"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span>Details</span></a>
                 </div>
                 {% if file.kind == 'image' %}
-                    <a href="{{ preview_url }}" class="preview-box file-tile-visual"><img src="{{ raw_url }}" alt="{{ file.name }}" loading="lazy"></a>
+                    <a href="{{ preview_url }}" class="preview-box file-tile-visual"><img src="{{ url_for('raw_file', target=item_path, preview=preview_variant(file.name, 'thumb')) }}" alt="{{ file.name }}" loading="lazy"></a>
                 {% elif file.kind == 'pdf' %}
                     <a href="{{ preview_url }}" class="preview-box file-tile-visual pdf-thumb-link" aria-label="Preview {{ file.name }}" data-pdf-url="{{ raw_url }}">
                         <canvas class="pdf-thumb-canvas" aria-hidden="true"></canvas>
@@ -274,24 +283,6 @@
 </section>
 
 
-
-<section class="bottom-actions glass-card">
-    <div class="bottom-actions-left">
-        {% if path %}
-            <a href="{{ url_for('detail', directory=path) }}" class="btn btn-outline-primary"><i class="fa-solid fa-chart-pie"></i> Storage detail</a>
-            {% if files %}
-            <form action="{{ url_for('download_folder', path=path) }}" method="POST" data-confirm="Download this folder as a zip file?">
-                <button class="btn btn-outline-primary" type="submit"><i class="fa-solid fa-file-zipper"></i> Download folder</button>
-            </form>
-            {% endif %}
-        {% else %}
-            <a href="{{ url_for('detail', directory='Root') }}" class="btn btn-outline-primary"><i class="fa-solid fa-chart-pie"></i> Storage detail</a>
-        {% endif %}
-        <a href="{{ url_for('starred_files') }}" class="btn btn-outline-primary"><i class="fa-solid fa-star"></i> Starred</a>
-        <a href="{{ url_for('advanced_search') }}" class="btn btn-outline-primary"><i class="fa-solid fa-sliders"></i> Advanced search</a>
-        <a href="{{ url_for('duplicates_page') }}" class="btn btn-outline-primary"><i class="fa-solid fa-clone"></i> Duplicates</a>
-    </div>
-</section>
 
 <div class="modal fade" id="newFolderModal" tabindex="-1" aria-labelledby="newFolderTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">

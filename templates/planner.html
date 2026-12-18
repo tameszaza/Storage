@@ -54,7 +54,7 @@
         </header>
 
         <div class="planner-weekdays" aria-hidden="true">
-            {% for label in ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] %}<span>{{ label }}</span>{% endfor %}
+            {% for label in ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] %}<span>{{ label }}</span>{% endfor %}
         </div>
         <div class="planner-calendar-grid" role="grid" aria-label="{{ month_label }} calendar">
             {% for week in weeks %}
@@ -166,9 +166,10 @@
                 <label class="form-label" for="eventTitle">Title</label>
                 <input id="eventTitle" class="form-control" name="title" maxlength="160" autocomplete="off" required>
                 <div class="planner-form-grid">
-                    <label class="form-label" for="eventDate"><span>Date</span><input id="eventDate" class="form-control" type="date" name="date" value="{{ today.isoformat() }}" required></label>
-                    <label class="form-check form-switch planner-all-day" for="eventAllDay"><input type="hidden" name="all_day" value="0"><input id="eventAllDay" class="form-check-input" type="checkbox" name="all_day" value="1"><span class="form-check-label">All day</span></label>
+                    <label class="form-label" for="eventDate"><span>Start date</span><input id="eventDate" class="form-control" type="date" name="date" value="{{ today.isoformat() }}" required></label>
+                    <label class="form-label" for="eventEndDate"><span>End date</span><input id="eventEndDate" class="form-control" type="date" name="end_date" value="{{ today.isoformat() }}" min="{{ today.isoformat() }}" required></label>
                 </div>
+                <label class="form-check form-switch planner-all-day" for="eventAllDay"><input type="hidden" name="all_day" value="0"><input id="eventAllDay" class="form-check-input" type="checkbox" name="all_day" value="1"><span class="form-check-label">All day</span></label>
                 <div class="planner-form-grid" data-event-time-fields>
                     <label class="form-label" for="eventStart"><span>Starts</span><input id="eventStart" class="form-control" type="time" name="start_time" value="09:00" required></label>
                     <label class="form-label" for="eventEnd"><span>Ends</span><input id="eventEnd" class="form-control" type="time" name="end_time" value="10:00"></label>
@@ -233,8 +234,8 @@
                 <label class="form-label" for="eventEditTitleInput">Title</label>
                 <input id="eventEditTitleInput" class="form-control" name="title" maxlength="160" autocomplete="off" required>
                 <div class="planner-form-grid">
-                    <label class="form-label" for="eventEditDate"><span>Date</span><input id="eventEditDate" class="form-control" type="date" name="date" required></label>
-                    <label class="form-label" for="eventEditEndDate"><span>End date</span><input id="eventEditEndDate" class="form-control" type="date" name="end_date"></label>
+                    <label class="form-label" for="eventEditDate"><span>Start date</span><input id="eventEditDate" class="form-control" type="date" name="date" required></label>
+                    <label class="form-label" for="eventEditEndDate"><span>End date</span><input id="eventEditEndDate" class="form-control" type="date" name="end_date" required></label>
                 </div>
                 <label class="form-check form-switch planner-all-day" for="eventEditAllDay"><input type="hidden" name="all_day" value="0"><input id="eventEditAllDay" class="form-check-input" type="checkbox" name="all_day" value="1"><span class="form-check-label">All day</span></label>
                 <div class="planner-form-grid" data-event-edit-time-fields>

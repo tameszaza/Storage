@@ -7,9 +7,10 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Iterable
 from flask import current_app
+from lib.heic_preview import EXTENSIONS as HEIC_EXTENSIONS, MAX_BYTES as HEIC_MAX_BYTES
 
 TEXT_PREVIEW_EXTENSIONS = {".txt", ".py", ".log", ".html", ".css", ".js", ".md", ".json", ".yml", ".yaml"}
-IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".svg"}
+IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".svg"} | HEIC_EXTENSIONS
 VIDEO_EXTENSIONS = {".mp4", ".webm", ".mov", ".mkv"}
 AUDIO_EXTENSIONS = {".mp3", ".wav", ".ogg", ".m4a", ".flac", ".aac", ".opus"}
 DOCUMENT_EXTENSIONS = {".pdf", ".doc", ".docx", ".ppt", ".pptx", ".xls", ".xlsx"}
@@ -295,7 +296,7 @@ def get_path_details(relative_path: str) -> dict:
         details["item_count"] = len(children)
         details["folder_count"] = sum(1 for entry in children if entry.is_dir(follow_symlinks=False))
         details["file_count"] = sum(1 for entry in children if entry.is_file(follow_symlinks=False))
-    elif extension in IMAGE_EXTENSIONS:
+    elif extension in IMAGE_EXTENSIONS and (extension not in HEIC_EXTENSIONS or size <= HEIC_MAX_BYTES):
         try:
             from PIL import Image
             with Image.open(absolute) as image:

@@ -28,6 +28,8 @@ class Wake:
             return True
         return False
 def main():
+    from control import start
+    control_server=start()
     wake=Wake()
     while True:
         try:

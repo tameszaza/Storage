@@ -30,5 +30,13 @@ async function run(row,action){if(pending.has(row.name))return;pending.add(row.n
  let finished=false;for(let i=0;i<25;i++){await new Promise(r=>setTimeout(r,1400));try{const op=(await api('/admin/service-operations/'+result.operation)).operation;if(op.state==='error')throw Error(op.error);if(op.state==='done'){finished=true;break;}}catch(e){if(row.self_control&&action==='restart'&&i<23)continue;throw e;}}
  if(!finished)throw Error('Still updating. Use Refresh to check its status.');announce(row.label+' updated.');await refresh();
  }catch(e){announce(e.message,true);}finally{pending.delete(row.name);render();}}
+const githubRecheck=document.getElementById('githubRecheck');
+githubRecheck?.addEventListener('click',async()=>{
+ githubRecheck.disabled=true;githubRecheck.setAttribute('aria-busy','true');
+ announce('Checking GitHub…');
+ try{await api('/admin/deployment/recheck',{method:'POST',headers:{'X-CSRF-Token':panel.dataset.csrf}});announce('Check requested. Passing updates will deploy automatically.');}
+ catch(e){announce(e.message,true);}
+ finally{githubRecheck.disabled=false;githubRecheck.removeAttribute('aria-busy');}
+});
 search.addEventListener('input',render);filter.addEventListener('change',render);hostFilter?.addEventListener('change',render);document.getElementById('servicesRefresh').onclick=()=>refresh(true);document.getElementById('serviceDialogClose').onclick=close;dialog.addEventListener('cancel',e=>{e.preventDefault();close();});document.addEventListener('visibilitychange',()=>{clearTimeout(timer);if(!document.hidden)refresh();});window.addEventListener('pagehide',()=>clearTimeout(timer));refresh();
 })();

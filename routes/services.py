@@ -45,7 +45,22 @@ def operation(ident):
  return jsonify(result),200 if result.get('ok') else 409
 
 
+@protect
+def recheck_github():
+ try:
+  with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as client:
+   client.settimeout(4)
+   client.connect('/srv/tamestorage/.tamestorage_state/web-deploy/control.sock')
+   client.sendall(b'{"action":"recheck"}\n')
+   with client.makefile('rb') as f: data=json.loads(f.readline(1025))
+  if data.get('ok'):return jsonify(ok=True),202
+ except (OSError,ValueError):
+  pass
+ return jsonify(ok=False,error='GitHub recheck is unavailable. Try again shortly.'),503
+
+
 def register_routes(app):
+ app.add_url_rule('/admin/deployment/recheck','admin_service_github_recheck',recheck_github,methods=['POST'])
  app.add_url_rule('/admin/services','admin_services',containers)
  app.add_url_rule('/admin/services/<name>','admin_service_detail',detail)
  app.add_url_rule('/admin/services/<name>/action','admin_service_action',action,methods=['POST'])

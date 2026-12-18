@@ -34,7 +34,7 @@ def main():
     STATE.mkdir(parents=True,exist_ok=True)
     with open(STATE/'lock','a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-        runs=json.loads(fetch(API+'/actions/workflows/web.yml/runs?branch=main&event=push&per_page=10'))['workflow_runs']
+        runs=json.loads(fetch(API+'/actions/workflows/web.yml/runs?branch=main&event=push&per_page=10&_fresh='+str(int(time.time()))))['workflow_runs']
         if not runs or runs[0]['status'] != 'completed' or runs[0]['conclusion'] != 'success':
             logging.info('Waiting for latest main push to pass CI');return
         run=runs[0]

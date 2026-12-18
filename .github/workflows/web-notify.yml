@@ -1,0 +1,20 @@
+name: Notify website deployment
+on:
+  workflow_run:
+    workflows: [Tamestorage web]
+    types: [completed]
+    branches: [main]
+permissions: {}
+jobs:
+  notify:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_repository.full_name == 'tameszaza/Storage'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Wake server deployer
+        env:
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          curl --fail --silent --show-error --retry 3 --retry-delay 2 --max-time 20 \
+            -H 'Cache: no' --data "web:${RUN_ID}" \
+            https://ntfy.sh/tamestorage-web-ci-837347887-wake > /dev/null

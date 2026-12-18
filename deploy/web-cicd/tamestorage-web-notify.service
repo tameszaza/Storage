@@ -1,0 +1,14 @@
+[Unit]
+Description=Receive website CI completion notifications
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/python3 %h/.local/lib/tamestorage-web-deploy/watch.py
+Restart=always
+RestartSec=10
+Nice=15
+MemoryMax=64M
+UMask=0077
+
+[Install]
+WantedBy=default.target

@@ -21,3 +21,4 @@ jobs:
       - run: python -m pip install jinja2==3.1.6
       - run: python deploy/web-cicd/check.py
       - run: python deploy/web-cicd/test_pull.py
+      - run: python deploy/web-cicd/test_watch.py

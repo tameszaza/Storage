@@ -12,9 +12,9 @@ The deployer validates source checksums, refuses unpublished server edits and se
 Commands on the main server as tameszaza:
 - systemctl --user status tamestorage-web-deploy.timer
 - systemctl --user start tamestorage-web-deploy.service
-- journalctl --user -u tamestorage-web-deploy -n 40 --no-pager
+- tail -40 ~/.local/state/tamestorage-web-deploy/deploy.log
 - systemctl --user stop tamestorage-web-deploy.timer
 
-Checks run on GitHub infrastructure. The server does no dependency installation or Docker image build. Updates briefly restart the website. A CI failure leaves the current release running and appears in GitHub Actions. Deployment errors appear as failed systemd runs. Existing monitoring checks website availability.
+Checks run on GitHub infrastructure. The server does no dependency installation or Docker image build. Updates briefly restart the website. A CI failure leaves the current release running and appears in GitHub Actions. Deployment errors appear as failed systemd runs and in deploy.log, capped at two 128 KiB files. Existing monitoring checks website availability.
 
 Verified initial source alignment and Python/Jinja checks on the running environment. Tests simulate successful deployment, local-edit refusal and rollback on health failure. See the server SERVICES.md for the live activation state.

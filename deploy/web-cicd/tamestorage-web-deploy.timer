@@ -1,0 +1,11 @@
+[Unit]
+Description=Check GitHub for passing website updates
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=5min
+RandomizedDelaySec=30
+Unit=tamestorage-web-deploy.service
+
+[Install]
+WantedBy=timers.target

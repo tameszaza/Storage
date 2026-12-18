@@ -1,0 +1,11 @@
+[Unit]
+Description=Deploy passing Tamestorage website release
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/docker/tamestorage
+ExecStart=/usr/bin/python3 %h/.local/lib/tamestorage-web-deploy/pull.py
+TimeoutStartSec=600
+Nice=15
+UMask=0022

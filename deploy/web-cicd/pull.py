@@ -3,6 +3,8 @@ import fcntl
 import hashlib
 import io
 import json
+import logging
+from logging.handlers import RotatingFileHandler
 import os
 from pathlib import Path
 import subprocess
@@ -34,13 +36,13 @@ def main():
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         runs=json.loads(fetch(API+'/actions/workflows/web.yml/runs?branch=main&event=push&per_page=10'))['workflow_runs']
         if not runs or runs[0]['status'] != 'completed' or runs[0]['conclusion'] != 'success':
-            print('Waiting for latest main push to pass CI');return
+            logging.info('Waiting for latest main push to pass CI');return
         run=runs[0]
         if run['head_repository']['full_name'] != 'tameszaza/Storage': raise RuntimeError('Unexpected repository')
         sha=run['head_sha']
         old=json.loads((STATE/'current.json').read_text())
         if old.get('commit')==sha:
-            print('Website up to date '+sha);return
+            logging.info('Website up to date '+sha);return
         for name,h in old['files'].items():
             p=ROOT/name
             if not p.is_file() or digest(p.read_bytes())!=h:
@@ -82,7 +84,7 @@ def main():
             new={'commit':sha,'run':run['html_url'],'files':{n:digest(b) for n,b in files.items()}}
             tmp=STATE/'current.tmp'
             tmp.write_text(json.dumps(new,sort_keys=True));os.replace(tmp,STATE/'current.json')
-            print('Deployed '+sha+(' (source already matched)' if not changed else ''))
+            logging.info('Deployed '+sha+(' (source already matched)' if not changed else ''))
         except BaseException:
             if changed:
                 for name in files.keys()-previous.keys(): (ROOT/name).unlink(missing_ok=True)
@@ -90,4 +92,10 @@ def main():
                 up()
             raise
 if __name__=='__main__':
-    main()
+    STATE.mkdir(parents=True,exist_ok=True)
+    logging.basicConfig(level=logging.INFO,format='%(asctime)s %(levelname)s %(message)s',handlers=[RotatingFileHandler(STATE/'deploy.log',maxBytes=131072,backupCount=1),logging.StreamHandler()])
+    try:
+        main()
+    except Exception:
+        logging.exception('Website deployment failed; check current release')
+        sys.exit(1)

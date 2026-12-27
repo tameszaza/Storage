@@ -12,7 +12,7 @@ import subprocess
 import time
 import re
 import unicodedata
-from urllib.parse import urlsplit, urljoin
+from urllib.parse import urlsplit, urljoin, parse_qs
 import uuid
 
 ROOT = Path(os.environ.get('UPLOAD_FOLDER', '/srv/tamestorage/uploads')) / 'Admin' / 'Movies'
@@ -117,8 +117,35 @@ def validate_url(url):
         raise ValueError('Use a public HTTPS link to a video file.')
     return u
 
+def youtube_url(url):
+    """Select one public video and discard playlist, tracking and redirect parameters."""
+    parts = validate_url(url)
+    host = parts.hostname.lower().rstrip('.')
+    path = parts.path.rstrip('/')
+    if host == 'youtu.be':
+        video_id = path[1:]
+    elif host in {'youtube.com', 'www.youtube.com', 'm.youtube.com', 'music.youtube.com',
+                  'www.youtube-nocookie.com', 'youtube-nocookie.com'}:
+        if path == '/watch':
+            ids = parse_qs(parts.query, keep_blank_values=True).get('v', [])
+            video_id = ids[0] if len(ids) == 1 else ''
+        else:
+            match = re.fullmatch(r'/(?:shorts|embed|live)/([A-Za-z0-9_-]{11})', path)
+            video_id = match[1] if match else ''
+    else:
+        return None
+    if parts.port not in (None, 443) or not re.fullmatch(r'[A-Za-z0-9_-]{11}', video_id):
+        raise ValueError('Paste a single YouTube video or Shorts link.')
+    return 'https://www.youtube.com/watch?v=' + video_id
+
+
+def wake_worker():
+    # Called while holding the SQLite write lock. The worker reads after commit.
+    DB.with_suffix('.wake').touch()
+
+
 def enqueue(title, url):
-    validate_url(url)
+    url = youtube_url(url) or url
     with connection() as db:
         db.execute('BEGIN IMMEDIATE')
         # A serial worker handles one item at a time; keep a larger persisted
@@ -131,12 +158,15 @@ def enqueue(title, url):
         used = _assigned_folder_names(db)
         folder_name = _ensure_folder_name(db, row, used)
         db.execute('INSERT INTO downloads (id,title,url,status,created,folder_name) VALUES (?,?,?,?,?,?)', (key,title,url,'queued',time.time(),folder_name))
+        wake_worker()
     return key
 
 def remove(key):
     folder(key)
     with connection() as db:
         db.execute("UPDATE downloads SET status='deleting', message='Stopping and removing files…' WHERE id=?", (key,))
+
+        wake_worker()
 
 def deleting(key):
     with connection() as db:
@@ -192,6 +222,9 @@ def remove_files(row):
     path = folder(row['id'], row)
     if not path.exists():
         return
+    work = path / ('.youtube-' + str(uuid.UUID(row['id'])))
+    if work.is_dir() and not work.is_symlink():
+        shutil.rmtree(work)
     filename = str(row.get('filename') or '')
     if filename:
         candidate = path / filename
@@ -242,7 +275,10 @@ def download(row):
     old = path / row['filename'] if row.get('filename') else None
     row['_upgrade'] = bool(old and old.is_file() and not old.is_symlink())
     try:
-        if urlsplit(row['url']).hostname in ('hdwatch.pro', 'www.hdwatch.pro'):
+        youtube = youtube_url(row['url'])
+        if youtube:
+            received = download_youtube(key, youtube, partial)
+        elif urlsplit(row['url']).hostname in ('hdwatch.pro', 'www.hdwatch.pro'):
             from lib.video_streams import download_page
             received = download_page(row, partial)
             if deleting(key):
@@ -265,6 +301,62 @@ def download(row):
         partial.unlink(missing_ok=True)
         for name in ('segments.ts', 'remux.mp4', 'stream.log'):
             (path / name).unlink(missing_ok=True)
+
+def download_youtube(key, url, partial):
+    from yt_dlp import YoutubeDL
+    from yt_dlp.utils import DownloadError
+
+    last = 0
+    def check_progress(info):
+        nonlocal last
+        now = time.monotonic()
+        if now - last < 1 and info.get('status') != 'finished':
+            return
+        last = now
+        if deleting(key):
+            raise ValueError('Cancelled')
+        received = info.get('downloaded_bytes') or 0
+        if received > LIMIT or shutil.disk_usage(ROOT).free < RESERVE + received:
+            raise ValueError('Download stopped to preserve free space.')
+        update(key, received=received, total=info.get('total_bytes') or info.get('total_bytes_estimate') or 0,
+               message='Downloading YouTube video…')
+
+    update(key, message='Checking YouTube formats…', total=0)
+    # A per-job directory isolates split tracks and any interrupted merge.
+    work = partial.parent / ('.youtube-' + str(uuid.UUID(key)))
+    if work.exists():
+        shutil.rmtree(work)
+    work.mkdir(mode=0o700)
+    try:
+        options = {
+            'outtmpl': str(Path(work) / 'clip.%(ext)s'),
+            'format': 'bv[height<=1080][ext=mp4][vcodec^=avc1]+ba[ext=m4a]/b[height<=1080][ext=mp4]/bv[height<=1080]+ba/b[height<=1080]',
+            'merge_output_format': 'mp4',
+            'noplaylist': True, 'quiet': True, 'no_warnings': True,
+            'cachedir': False, 'socket_timeout': 20, 'retries': 2,
+            'fragment_retries': 2, 'max_filesize': LIMIT,
+            'source_address': '0.0.0.0',
+            'js_runtimes': {'deno': {'path': '/usr/local/bin/deno'}},
+            'progress_hooks': [check_progress],
+            'match_filter': lambda info, *, incomplete: 'Live stream' if info.get('is_live') else None,
+        }
+        try:
+            with YoutubeDL(options) as client:
+                client.extract_info(url, download=True, ie_key='Youtube')
+        except DownloadError as exc:
+            raise ValueError('YouTube could not download this video. Check access or retry later.') from exc
+        outputs = [p for p in Path(work).glob('clip.*') if p.suffix in {'.mp4','.webm','.mkv'}]
+        if len(outputs) != 1:
+            raise ValueError('YouTube did not return a complete video. Use a public, recorded video.')
+        size = outputs[0].stat().st_size
+        if size > LIMIT or shutil.disk_usage(ROOT).free < RESERVE:
+            raise ValueError('Video exceeds storage limits.')
+        outputs[0].replace(partial)
+        update(key, total=size, received=size, message='Checking video…')
+        return size
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
 
 def direct_download(row, partial):
     key = row['id']
@@ -358,8 +450,12 @@ def validate_upgrade(old, new):
 
 def worker():
     import fcntl
-    lock = DB.with_suffix('.lock').open('w')
-    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    with DB.with_suffix('.lock').open('w') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        drain_queue()
+
+
+def drain_queue():
     with connection() as db:
         db.execute("UPDATE downloads SET status='queued', received=0 WHERE status='downloading'")
     while True:
@@ -373,7 +469,10 @@ def worker():
             row = db.execute("SELECT * FROM downloads WHERE status='queued' ORDER BY created LIMIT 1").fetchone()
             if row:
                 db.execute("UPDATE downloads SET status='downloading' WHERE id=?", (row['id'],))
-        if row:
-            download(dict(row))
-        else:
-            time.sleep(2)
+            else:
+                # New requests take this same lock and recreate the marker.
+                if db.execute("SELECT 1 FROM downloads WHERE status='deleting' LIMIT 1").fetchone():
+                    continue
+                DB.with_suffix('.wake').unlink(missing_ok=True)
+                return
+        download(dict(row))

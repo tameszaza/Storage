@@ -39,6 +39,8 @@ def register_routes(app):
             elif data.get('action') == 'retry':
                 with videos.connection() as db:
                     db.execute("UPDATE downloads SET status='queued', message='', received=0 WHERE id=? AND status='failed'", (data.get('id'),))
+                    if db.total_changes:
+                        videos.wake_worker()
             else:
                 abort(400)
         except ValueError as exc:

@@ -183,6 +183,8 @@
             render();
         } catch (error) {
             say(error.message);
+        } finally {
+            checkQueue();
         }
     }
 
@@ -225,7 +227,12 @@
     });
 
     refresh();
-    setInterval(() => {
-        if (!document.hidden && !document.querySelector("dialog[open]")) refresh();
-    }, 3000);
+    let refreshTimer;
+    function checkQueue() {
+        clearTimeout(refreshTimer);
+        if (!document.hidden && items.some(item => ['queued','downloading','deleting'].includes(item.status))) {
+            refreshTimer = setTimeout(refresh, 3000);
+        }
+    }
+    document.addEventListener('visibilitychange', () => document.hidden ? clearTimeout(refreshTimer) : refresh());
 })();

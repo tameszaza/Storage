@@ -1,0 +1,11 @@
+[Unit]
+Description=Drain the Tamestorage video queue
+StartLimitIntervalSec=180
+StartLimitBurst=4
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/docker start -a tamestorage-video-worker
+TimeoutStartSec=infinity
+ExecStopPost=/usr/bin/docker stop -t 10 tamestorage-video-worker
+TimeoutStopSec=30

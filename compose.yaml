@@ -5,13 +5,15 @@ services:
       context: .
       dockerfile: Dockerfile.video
     container_name: tamestorage-video-worker
-    restart: unless-stopped
+    restart: "no"
+    profiles: [on-demand]
     env_file:
     - /etc/tamestorage.env
     command:
     - python
     - video_worker.py
     volumes:
+    - ./lib/video_downloads.py:/app/lib/video_downloads.py:ro
     - type: bind
       source: /srv/tamestorage/uploads/Admin/Movies
       target: /srv/tamestorage/uploads/Admin/Movies

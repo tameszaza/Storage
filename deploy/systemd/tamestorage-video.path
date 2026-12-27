@@ -1,0 +1,9 @@
+[Unit]
+Description=Wake the video worker when a queue request arrives
+
+[Path]
+PathExists=/srv/tamestorage/.tamestorage_state/video_downloads.wake
+Unit=tamestorage-video.service
+
+[Install]
+WantedBy=default.target

@@ -6,10 +6,10 @@
   <header class="video-heading"><div><p class="video-kicker">YOUR OFFLINE LIBRARY</p><h1>Videos</h1><p class="muted">Download to your NAS and watch on any device.</p></div><span class="video-mark"><i class="fa-solid fa-film" aria-hidden="true"></i></span></header>
   <form id="video-add" class="video-add">
     <label for="video-url">Video link</label>
-    <input id="video-url" name="url" type="url" placeholder="Paste an HDWatch page or a direct video link" required maxlength="4096">
+    <input id="video-url" name="url" type="url" placeholder="Paste a YouTube, HDWatch or direct video link" required maxlength="4096">
     <label for="video-title">Save as</label>
     <div class="video-submit"><input id="video-title" name="title" placeholder="Give your video a name" required maxlength="120"><button type="submit" class="btn btn-primary"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i> Download</button></div>
-    <button class="video-info" type="button" aria-label="Download quality and source information" title="Prefer 1080p. Minimum 720p. Server 2 first. Missing parts are retried; small gaps are flagged. Encrypted streams aren't supported." data-tooltip="true"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
+    <button class="video-info" type="button" aria-label="Download quality and source information" title="YouTube: one recorded video up to 1080p. HDWatch: 720p or higher, Server 2 first. Missing parts are retried; small gaps are flagged. Encrypted streams aren't supported." data-tooltip="true"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
   </form>
   <p id="video-feedback" role="status" hidden></p>
   <header class="video-library-heading"><h2>Your videos <span id="video-count">0</span></h2><span class="video-library-location"><span><i class="fa-regular fa-folder-open" aria-hidden="true"></i> Admin / Movies</span><button class="video-info video-library-info" type="button" aria-label="Video storage information" title="Stored in your NAS share. Excluded from backups. Delete removes files permanently." data-tooltip="true"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></span></header>
@@ -27,4 +27,4 @@
   <dialog id="video-player"><button id="video-player-close" class="btn btn-outline-secondary" aria-label="Close player">Close</button><video controls playsinline preload="metadata"></video><button class="video-info" type="button" aria-label="Playback compatibility information" title="If your browser cannot play this format, save the file and open it in a compatible video app." data-tooltip="true"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></dialog>
 </section>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static',filename='js/videos.js') }}?v=20260924b"></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static',filename='js/videos.js') }}?v=20261227a"></script>{% endblock %}

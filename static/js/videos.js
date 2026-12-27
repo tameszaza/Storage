@@ -32,7 +32,7 @@
             headers: { "Content-Type": "application/json", "X-CSRF-Token": page.dataset.token },
             body: JSON.stringify(data),
         });
-        if (!response.ok) {
+        if (!response.ok || response.redirected) {
             const result = await response.json().catch(() => ({}));
             throw new Error(result.error || "Could not complete the action. Refresh and try again.");
         }
@@ -72,9 +72,11 @@
 
     function videoCard(item) {
         const card = document.createElement("article");
-        card.className = "video-item";
+        card.className = "library-row";
+        card.dataset.id = item.id;
+        card.dataset.state = item.status;
         const icon = document.createElement("span");
-        icon.className = "video-item-icon";
+        icon.className = "watch-icon";
         const glyph = document.createElement("i");
         glyph.className = `fa-solid ${item.status === "ready" ? "fa-play" : item.status === "failed" ? "fa-exclamation" : "fa-arrow-down"}`;
         glyph.setAttribute("aria-hidden", "true");
@@ -87,6 +89,15 @@
         const status = statusCopy(item);
         meta.textContent = status.summary;
         copy.append(title, meta);
+        const saved = item.status === "ready" && position(item);
+        if (saved) {
+            const progress = document.createElement("progress");
+            progress.max = saved.duration;
+            progress.value = saved.time;
+            progress.setAttribute("aria-label", "Watched");
+            meta.textContent += " · " + clock(saved.time) + " watched";
+            copy.append(progress);
+        }
         if (status.detail) {
             const detail = document.createElement("details");
             detail.className = "video-status-detail";
@@ -119,15 +130,12 @@
         const actions = document.createElement("div");
         actions.className = "video-actions";
         if (item.status === "ready") {
-            actions.append(button("Play video", "fa-play", () => {
-                const player = document.querySelector("#video-player");
-                player.querySelector("video").src = `/videos/${item.id}/file`;
-                player.showModal();
-            }, "btn btn-primary"));
+            icon.replaceChildren(button((saved ? "Resume " : "Play ") + item.title, "fa-play", () => play(item), "btn"));
             const save = document.createElement("a");
             save.href = `/videos/${item.id}/file?download=1`;
             save.className = "btn btn-outline-secondary";
-            save.textContent = "Save";
+            save.innerHTML = '<i class="fa-solid fa-download" aria-hidden="true"></i>';
+            save.title = "Save video";
             save.setAttribute("aria-label", `Save ${item.title}`);
             actions.append(save);
         }
@@ -152,6 +160,7 @@
         const matchesText = !query || `${item.title} ${item.folder_label || ""}`.toLocaleLowerCase().includes(query);
         const selected = filter.value;
         const matchesStatus = selected === "all"
+            || (selected === "watching" && item.status === "ready" && !!position(item))
             || (selected === "active" && !["ready", "failed", "deleting"].includes(item.status))
             || item.status === selected;
         return matchesText && matchesStatus;
@@ -159,10 +168,12 @@
 
     function render() {
         const matching = items.filter(matchesFilter);
+        get(".library-bar").hidden = !items.length;
+        spotlight(items.filter(item => item.status === "ready"));
         pageIndex = Math.min(pageIndex, Math.max(0, Math.ceil(matching.length / pageSize) - 1));
         const start = pageIndex * pageSize;
         list.replaceChildren(...matching.slice(start, start + pageSize).map(videoCard));
-        document.querySelector("#video-count").textContent = items.length;
+        document.querySelector("#video-count").textContent = matching.length;
         document.querySelector("#video-empty").hidden = items.length > 0;
         document.querySelector("#video-no-results").hidden = items.length === 0 || matching.length > 0;
         pager.hidden = matching.length <= pageSize;
@@ -197,6 +208,8 @@
         event.preventDefault();
         const form = event.currentTarget;
         const submit = form.querySelector("button[type=submit]");
+        const alert = form.querySelector("[role=alert]");
+        alert.hidden = true;
         submit.disabled = true;
         try {
             await action({
@@ -205,9 +218,16 @@
                 url: form.elements.namedItem("url").value,
             });
             form.reset();
+            addDialog.close();
+            search.value = "";
+            filter.value = "all";
+            pageIndex = 0;
+            render();
             say("Added to your download queue.");
         } catch (error) {
-            say(error.message);
+            alert.textContent = error.message;
+            alert.hidden = false;
+            if (!addDialog.open) say(error.message);
         } finally {
             submit.disabled = false;
         }
@@ -218,13 +238,131 @@
         }
         event.target.returnValue = "";
     });
-    document.querySelector("#video-player-close").addEventListener("click", () => document.querySelector("#video-player").close());
-    document.querySelector("#video-player").addEventListener("close", (event) => {
-        const video = event.target.querySelector("video");
+    const get = selector => page.querySelector(selector);
+    const player = get("#video-player");
+    const video = get("video");
+    const rate = get("#rate");
+    const addDialog = get("#add-dialog");
+    const nextButton = get("#up-next");
+    const feature = get("#feature");
+    const positions = new Map();
+    let current, upcoming, featured, lastSave = 0;
+
+    function position(item) {
+        if (!positions.has(item.id)) {
+            let saved;
+            try { saved = JSON.parse(localStorage.getItem("video:" + item.id)); } catch {}
+            positions.set(item.id, saved?.time > 0 && saved.time < saved.duration ? saved : null);
+        }
+        return positions.get(item.id);
+    }
+
+    function remember() {
+        if (!current || !Number.isFinite(video.duration) || !video.duration) return;
+        const time = video.currentTime;
+        const saved = !video.ended && time >= 3 && video.duration - time > 2
+            ? { time, duration: video.duration, updated: Date.now() } : null;
+        positions.set(current.id, saved);
+        try {
+            const key = "video:" + current.id;
+            if (saved) localStorage.setItem(key, JSON.stringify(saved));
+            else localStorage.removeItem(key);
+        } catch {}
+    }
+
+    function clock(seconds) {
+        const whole = Math.floor(seconds);
+        const minutes = Math.floor(whole / 60);
+        const pad = n => String(n).padStart(2, "0");
+        return (minutes >= 60 ? Math.floor(minutes / 60) + ":" + pad(minutes % 60) : minutes) + ":" + pad(whole % 60);
+    }
+
+    function spotlight(ready) {
+        featured = ready.reduce((best, item) => (position(item)?.updated || 0) > (position(best)?.updated || 0) ? item : best, ready[0]);
+        feature.hidden = !featured;
+        if (!featured) return;
+        const saved = position(featured);
+        const still = get("#still");
+        const src = "/videos/" + featured.id + "/still?v=" + featured.received;
+        if (still.getAttribute("src") !== src) {
+            still.hidden = true;
+            still.onload = () => { still.hidden = false; };
+            still.src = src;
+        }
+        get("#feature-label").textContent = saved ? "Continue watching" : "Recently added";
+        get("#feature-title").textContent = featured.title;
+        get("#feature-meta").textContent = [featured.filename.split(".").pop().toUpperCase(), bytes(featured.received),
+            saved ? clock(saved.duration - saved.time) + " left" : new Date(featured.created * 1000).toLocaleDateString(undefined, {month:"short",day:"numeric",year:"numeric"})].join("  ·  ");
+        get("#feature-play span").textContent = saved ? "Resume at " + clock(saved.time) : "Play";
+        get("#feature-reset").hidden = !saved;
+    }
+
+    function play(item, restart = false) {
+        remember();
+        current = item;
+        lastSave = Date.now();
+        const queue = items.filter(entry => entry.status === "ready" && matchesFilter(entry));
+        const index = queue.indexOf(item);
+        upcoming = index >= 0 ? queue[index + 1] : null;
+        nextButton.hidden = !upcoming;
+        nextButton.title = upcoming?.title || "";
+        get("#playing-title").textContent = item.title;
+        get("#video-player p").hidden = true;
+        if (!player.open) player.showModal();
+        const src = "/videos/" + item.id + "/file";
+        get("#player-save").href = src + "?download=1";
+        const resume = restart ? 0 : position(item)?.time || 0;
+        video.onloadedmetadata = () => {
+            if (resume && resume < video.duration) video.currentTime = resume;
+        };
+        video.defaultPlaybackRate = Number(rate.value);
+        video.src = src;
+        video.play().catch(() => {}); // Native controls remain available when autoplay is blocked.
+    }
+    get("#feature-play").onclick = () => play(featured);
+    get("#feature-reset").onclick = () => play(featured, true);
+    nextButton.onclick = () => play(upcoming);
+    rate.onchange = () => { video.playbackRate = Number(rate.value); };
+    video.onratechange = () => { rate.value = String(video.playbackRate); };
+    video.onerror = () => {
+        if (!current) return;
+        const error = get("#video-player p");
+        error.textContent = "Playback unavailable. Check your connection or save the file to play in another app.";
+        error.hidden = false;
+    };
+    video.ontimeupdate = () => {
+        if (Date.now() - lastSave > 5000) { remember(); lastSave = Date.now(); }
+    };
+    video.onpause = video.onended = remember;
+    window.addEventListener("pagehide", remember);
+    function skip(seconds) {
+        if (Number.isFinite(video.duration)) video.currentTime = Math.max(0, Math.min(video.duration, video.currentTime + seconds));
+    }
+    player.querySelectorAll("[data-skip]").forEach(btn => { btn.onclick = () => skip(Number(btn.dataset.skip)); });
+    player.onkeydown = event => {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.target === rate) return;
+        switch (event.key.toLowerCase()) {
+        case "j": skip(-10); break;
+        case "l": skip(10); break;
+        case "k": video.paused ? video.play().catch(() => {}) : video.pause(); break;
+        default: return;
+        }
+        event.preventDefault();
+    };
+    get("#video-player-close").onclick = () => player.close();
+    player.onclose = () => {
+        remember();
+        current = null;
         video.pause();
+        video.onloadedmetadata = null;
         video.removeAttribute("src");
         video.load();
-    });
+        const focused = document.activeElement?.closest("article")?.dataset.id;
+        render();
+        if (focused) get('article[data-id="' + focused + '"] button')?.focus({preventScroll:true});
+    };
+    get("#video-open").onclick = () => addDialog.showModal();
+    get("#add-cancel").onclick = () => addDialog.close();
 
     refresh();
     let refreshTimer;
@@ -234,5 +372,5 @@
             refreshTimer = setTimeout(refresh, 3000);
         }
     }
-    document.addEventListener('visibilitychange', () => document.hidden ? clearTimeout(refreshTimer) : refresh());
+    document.addEventListener('visibilitychange', () => document.hidden ? (remember(), clearTimeout(refreshTimer)) : refresh());
 })();

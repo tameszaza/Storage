@@ -54,3 +54,32 @@ def register_routes(app):
         if not row:
             abort(404)
         return send_from_directory(videos.folder(key), row['filename'], conditional=True, as_attachment=request.args.get('download') == '1')
+
+    @app.get('/videos/<key>/still')
+    @admin_required
+    def video_still(key):
+        """One seek for the featured video only. Never run a background scan."""
+        import subprocess
+        from flask import Response
+        row = next((r for r in videos.items() if r['id'] == key and r['status'] == 'ready'), None)
+        if not row:
+            abort(404)
+        folder = videos.folder(key, row)
+        path = folder / row['filename']
+        if path.parent != folder or path.is_symlink() or not path.is_file():
+            abort(404)
+        try:
+            frame = subprocess.run([
+                'ffmpeg', '-v', 'error', '-nostdin', '-protocol_whitelist', 'file',
+                '-format_whitelist', 'mov,mp4,m4a,3gp,3g2,mj2,matroska,webm',
+                '-threads', '1', '-ss', '60' if row['received'] > 100 * 1024**2 else '1', '-noaccurate_seek', '-i', str(path),
+                '-map', '0:V:0', '-frames:v', '1', '-filter_threads', '1',
+                '-vf', 'scale=min(1280\\,iw):-2', '-threads', '1', '-q:v', '4',
+                '-f', 'image2pipe', '-c:v', 'mjpeg', '-'
+            ], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=6)
+        except (OSError, subprocess.TimeoutExpired):
+            return '', 204
+        if frame.returncode or not frame.stdout:
+            return '', 204
+        return Response(frame.stdout, mimetype='image/jpeg',
+                        headers={'Cache-Control': 'private, max-age=86400'})

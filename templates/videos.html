@@ -1,30 +1,61 @@
 {% extends 'base.html' %}
 {% block title %}Videos · Tamestorage{% endblock %}
-{% block link %}<link rel="stylesheet" href="{{ url_for('static',filename='css/videos.css') }}?v=20260924b">{% endblock %}
+{% block page_style %}<link rel="stylesheet" href="{{ url_for('static',filename='css/videos.css') }}?v=20261227c">{% endblock %}
 {% block content %}
 <section class="video-page" data-token="{{ video_csrf }}">
-  <header class="video-heading"><div><p class="video-kicker">YOUR OFFLINE LIBRARY</p><h1>Videos</h1><p class="muted">Download to your NAS and watch on any device.</p></div><span class="video-mark"><i class="fa-solid fa-film" aria-hidden="true"></i></span></header>
-  <form id="video-add" class="video-add">
-    <label for="video-url">Video link</label>
-    <input id="video-url" name="url" type="url" placeholder="Paste a YouTube, HDWatch or direct video link" required maxlength="4096">
-    <label for="video-title">Save as</label>
-    <div class="video-submit"><input id="video-title" name="title" placeholder="Give your video a name" required maxlength="120"><button type="submit" class="btn btn-primary"><i class="fa-solid fa-arrow-down" aria-hidden="true"></i> Download</button></div>
-    <button class="video-info" type="button" aria-label="Download quality and source information" title="YouTube: one recorded video up to 1080p. HDWatch: 720p or higher, Server 2 first. Missing parts are retried; small gaps are flagged. Encrypted streams aren't supported." data-tooltip="true"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button>
-  </form>
+  <header class="video-heading"><h1>Videos</h1>
+    <button class="btn btn-primary" id="video-open"><i class="fa-solid fa-plus"></i> Add video</button>
+  </header>
   <p id="video-feedback" role="status" hidden></p>
-  <header class="video-library-heading"><h2>Your videos <span id="video-count">0</span></h2><span class="video-library-location"><span><i class="fa-regular fa-folder-open" aria-hidden="true"></i> Admin / Movies</span><button class="video-info video-library-info" type="button" aria-label="Video storage information" title="Stored in your NAS share. Excluded from backups. Delete removes files permanently." data-tooltip="true"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></span></header>
-  <div class="video-library-tools">
-    <label class="visually-hidden" for="video-search">Search videos</label>
-    <input id="video-search" type="search" placeholder="Search videos" autocomplete="off">
-    <label class="visually-hidden" for="video-filter">Download status</label>
-    <select id="video-filter" aria-label="Download status"><option value="all">All videos</option><option value="active">In progress</option><option value="ready">Ready</option><option value="failed">Failed</option></select>
-  </div>
-  <section id="video-list" class="video-list" aria-label="Video downloads"></section>
-  <div id="video-empty" class="video-empty" hidden><i class="fa-regular fa-circle-play" aria-hidden="true"></i><h2>Something worth saving?</h2><p>Paste a video link above to start your offline collection.</p></div>
-  <div id="video-no-results" class="video-empty" hidden>No videos match this search.</div>
-  <nav id="video-pagination" class="video-pagination" aria-label="Video pages" hidden><button id="video-previous" class="btn btn-outline-secondary" type="button"><i class="fa-solid fa-chevron-left" aria-hidden="true"></i> Previous</button><span id="video-page-range" aria-live="polite"></span><button id="video-next" class="btn btn-outline-secondary" type="button">Next <i class="fa-solid fa-chevron-right" aria-hidden="true"></i></button></nav>
-  <dialog id="video-delete"><h2>Delete this video?</h2><p id="video-delete-title"></p><p>The video and any partial download will be permanently removed. There is no backup or trash copy.</p><form method="dialog"><button class="btn btn-outline-secondary" value="cancel">Keep video</button><button class="btn btn-danger" value="delete">Delete permanently</button></form></dialog>
-  <dialog id="video-player"><button id="video-player-close" class="btn btn-outline-secondary" aria-label="Close player">Close</button><video controls playsinline preload="metadata"></video><button class="video-info" type="button" aria-label="Playback compatibility information" title="If your browser cannot play this format, save the file and open it in a compatible video app." data-tooltip="true"><i class="fa-solid fa-circle-info" aria-hidden="true"></i></button></dialog>
+  <section id="feature" hidden>
+    <img alt="" id="still">
+    <div class="feature-copy">
+      <span id="feature-label"></span>
+      <h2 id="feature-title"></h2>
+      <p id="feature-meta"></p>
+      <button id="feature-play" class="btn"><i class="fa-solid fa-play"></i> <span>Play</span></button>
+      <button id="feature-reset" class="btn" hidden>Start over</button>
+    </div>
+  </section>
+  <div id="video-empty" hidden><i class="fa-solid fa-film"></i><h2>Your library is empty</h2><p>Add a YouTube, HDWatch or direct video link.</p></div>
+  <header class="library-bar" hidden>
+    <h2>Library <span id="video-count"></span></h2>
+    <input id="video-search" type="search" aria-label="Search videos" placeholder="Search videos" autocomplete="off">
+    <select id="video-filter" aria-label="Download status">
+      <option value="all">All videos</option><option value="watching">Watching</option><option value="active">In progress</option><option value="ready">Ready</option><option value="failed">Failed</option>
+    </select>
+  </header>
+  <section id="video-list" aria-label="Video downloads"></section>
+  <p id="video-no-results" hidden>No videos match this search.</p>
+  <nav id="video-pagination" aria-label="Video pages" hidden><button id="video-previous" class="btn btn-outline-secondary">Previous</button><span id="video-page-range" aria-live="polite"></span><button id="video-next" class="btn btn-outline-secondary">Next</button></nav>
+  <dialog id="add-dialog" aria-labelledby="add-heading">
+    <h2 id="add-heading">Add video</h2>
+    <form id="video-add">
+      <label for="video-url">Video link</label>
+      <input id="video-url" name="url" type="url" placeholder="YouTube, HDWatch or direct link" required maxlength="4096" autofocus>
+      <label for="video-title">Save as</label>
+      <input id="video-title" name="title" placeholder="Video title" required maxlength="120">
+      <p>Saved in Admin / Movies. Videos are excluded from backups.</p>
+      <details><summary>Supported sources</summary>One recorded YouTube video up to 1080p, HDWatch from 720p or a direct HTTPS video link. Encrypted streams are unsupported.</details>
+      <p role="alert" hidden></p>
+      <footer><button type="button" id="add-cancel" class="btn btn-outline-secondary">Cancel</button><button type="submit" class="btn btn-primary">Download</button></footer>
+    </form>
+  </dialog>
+  <dialog id="video-delete" aria-labelledby="delete-heading"><h2 id="delete-heading">Delete this video?</h2><p id="video-delete-title"></p><p>This permanently removes the video and any partial download. There is no backup or trash copy.</p><form method="dialog"><footer><button class="btn btn-outline-secondary" value="cancel">Keep video</button><button class="btn btn-danger" value="delete">Delete permanently</button></footer></form></dialog>
+  <dialog id="video-player" aria-labelledby="playing-title">
+    <header><h2 id="playing-title"></h2>
+      <a id="player-save" class="btn" aria-label="Save video" title="Save video"><i class="fa-solid fa-download"></i></a>
+      <button id="video-player-close" class="btn" aria-label="Close player" autofocus><i class="fa-solid fa-xmark"></i></button>
+    </header>
+    <video controls playsinline preload="metadata"></video>
+    <p role="status" hidden></p>
+    <section class="transport" aria-label="Playback tools">
+      <button class="btn" data-skip="-10" aria-label="Back 10 seconds" title="Back 10 seconds (J)"><i class="fa-solid fa-rotate-left"></i> 10</button>
+      <button class="btn" data-skip="10" aria-label="Forward 10 seconds" title="Forward 10 seconds (L)">10 <i class="fa-solid fa-rotate-right"></i></button>
+      <select id="rate" aria-label="Playback speed">{% for speed in [0.5,0.75,1,1.25,1.5,1.75,2] %}<option value="{{ speed }}" {% if speed == 1 %}selected{% endif %}>{{ speed }}×</option>{% endfor %}</select>
+      <button id="up-next" class="btn" hidden>Next <i class="fa-solid fa-forward-step"></i></button>
+    </section>
+  </dialog>
 </section>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static',filename='js/videos.js') }}?v=20261227a"></script>{% endblock %}
+{% block scripts %}<script src="{{ url_for('static',filename='js/videos.js') }}?v=20261227c"></script>{% endblock %}
